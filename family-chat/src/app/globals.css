@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #111b21;
+  --wa-bg: #f0f2f5;
+  --wa-sidebar-header: #f0f2f5;
+  --wa-chat-bg: #e5ddd5;
+  --wa-incoming: #ffffff;
+  --wa-outgoing: #dcf8c6;
+  --wa-teal-dark: #075e54;
+  --wa-teal: #128c7e;
+  --wa-green: #25d366;
+  --wa-gray: #667781;
+  --wa-border: #d1d7db;
+}
+
+@theme {
+  --color-wa-bg: var(--wa-bg);
+  --color-wa-sidebar-header: var(--wa-sidebar-header);
+  --color-wa-chat-bg: var(--wa-chat-bg);
+  --color-wa-incoming: var(--wa-incoming);
+  --color-wa-outgoing: var(--wa-outgoing);
+  --color-wa-teal-dark: var(--wa-teal-dark);
+  --color-wa-teal: var(--wa-teal);
+  --color-wa-green: var(--wa-green);
+  --color-wa-gray: var(--wa-gray);
+  --color-wa-border: var(--wa-border);
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #ced3d6;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #aebac1;
+}

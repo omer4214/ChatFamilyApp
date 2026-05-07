@@ -1,0 +1,24 @@
+
+> family-chat@0.1.0 dev
+> next dev
+
+▲ Next.js 16.2.4 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.0.2:3000
+✓ Ready in 558ms
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+○ Compiling / ...
+ GET / 200 in 5.8s (next.js: 5.4s, application-code: 332ms)
+ GET / 200 in 58ms (next.js: 5ms, application-code: 52ms)
+ GET / 200 in 492ms (next.js: 230ms, application-code: 262ms)
+ GET / 200 in 317ms (next.js: 126ms, application-code: 191ms)
+ GET / 200 in 62ms (next.js: 6ms, application-code: 56ms)
+ GET / 200 in 203ms (next.js: 64ms, application-code: 139ms)
+ GET / 200 in 52ms (next.js: 4ms, application-code: 48ms)
+ GET / 200 in 62ms (next.js: 8ms, application-code: 53ms)
+ GET / 200 in 52ms (next.js: 5ms, application-code: 47ms)

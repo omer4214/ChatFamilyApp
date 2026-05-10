@@ -5,11 +5,11 @@
   --foreground: #111b21;
   --wa-bg: #f0f2f5;
   --wa-sidebar-header: #f0f2f5;
-  --wa-chat-bg: #e5ddd5;
+  --wa-chat-bg: #efeae2;
   --wa-incoming: #ffffff;
   --wa-outgoing: #dcf8c6;
-  --wa-teal-dark: #075e54;
-  --wa-teal: #128c7e;
+  --wa-teal-dark: #00a884;
+  --wa-teal: #008069;
   --wa-green: #25d366;
   --wa-gray: #667781;
   --wa-border: #d1d7db;
@@ -31,7 +31,8 @@
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Segoe UI, Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif;
+  overflow: hidden;
 }
 
 /* Custom Scrollbar */
@@ -49,4 +50,14 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #aebac1;
+}
+
+/* Animation for typing dots */
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-bounce {
+  animation: bounce 0.6s infinite;
 }

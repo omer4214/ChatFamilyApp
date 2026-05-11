@@ -22,30 +22,30 @@ export default function MessageInput() {
   };
 
   return (
-    <div className="bg-wa-sidebar-header p-2.5 flex items-center gap-4 z-10 shrink-0">
-      <div className="flex gap-4 text-wa-gray">
-        <Smile size={24} className="cursor-pointer" />
-        <Plus size={24} className="cursor-pointer" />
+    <div className="bg-[#f0f2f5] px-4 py-2 flex items-center gap-2 z-10 shrink-0">
+      <div className="flex gap-2 text-wa-gray">
+        <Smile size={26} className="cursor-pointer hover:text-gray-600 transition-colors" />
+        <Plus size={26} className="cursor-pointer hover:text-gray-600 transition-colors" />
       </div>
-      <div className="flex-1 bg-white rounded-lg px-3 py-2">
+      <div className="flex-1 bg-white rounded-lg px-4 py-2.5 mx-2">
         <input
           type="text"
           placeholder="Bir mesaj yazın"
-          className="w-full outline-none text-[15px]"
+          className="w-full outline-none text-[15px] bg-transparent"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyPress}
         />
       </div>
-      <div className="text-wa-gray">
+      <div className="text-wa-gray flex items-center justify-center w-10">
         {message.trim() ? (
           <Send
             size={24}
-            className="cursor-pointer text-wa-teal"
+            className="cursor-pointer text-wa-teal hover:text-wa-teal-dark transition-colors"
             onClick={handleSend}
           />
         ) : (
-          <Mic size={24} className="cursor-pointer" />
+          <Mic size={24} className="cursor-pointer hover:text-gray-600 transition-colors" />
         )}
       </div>
     </div>

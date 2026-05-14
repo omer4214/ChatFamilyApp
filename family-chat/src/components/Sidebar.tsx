@@ -7,14 +7,20 @@ import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 
 export default function Sidebar() {
-  const { users, activeChat, setActiveChat, messages, searchQuery, setSearchQuery, currentUser } = useChat();
+  const { users, groups, activeChat, setActiveChat, messages, searchQuery, setSearchQuery, currentUser } = useChat();
 
   const filteredUsers = users.filter((user) =>
     user.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const filteredGroups = groups.filter((group) =>
+    group.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const allChats = [...filteredGroups, ...filteredUsers];
+
   return (
-    <div className="w-[30%] min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white">
+    <div className="w-[35%] min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white">
       {/* Header */}
       <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 shrink-0">
         <div className="w-10 h-10 bg-wa-bg rounded-full flex items-center justify-center text-xl">
@@ -42,45 +48,50 @@ export default function Sidebar() {
       </div>
 
       {/* Chat List */}
-      <div className="flex-1 overflow-y-auto">
-        {filteredUsers.map((user) => {
-          const userMessages = messages.filter(
-            (m) => m.senderId === user.id || m.receiverId === user.id
+      <div className="flex-1 overflow-y-auto scrollbar-thin">
+        {allChats.map((chat) => {
+          const chatMessages = messages.filter(
+            (m) => m.receiverId === chat.id || (m.senderId === chat.id && !('isGroup' in chat))
           );
-          const lastMessage = userMessages[userMessages.length - 1];
+          const lastMessage = chatMessages[chatMessages.length - 1];
 
           return (
             <div
-              key={user.id}
-              onClick={() => setActiveChat(user)}
-              className={`flex items-center p-3 hover:bg-wa-bg cursor-pointer border-b border-wa-border/50 ${
-                activeChat?.id === user.id ? 'bg-wa-bg' : ''
+              key={chat.id}
+              onClick={() => setActiveChat(chat)}
+              className={`flex items-center p-3 hover:bg-wa-bg cursor-pointer border-b border-wa-border/50 transition-colors ${
+                activeChat?.id === chat.id ? 'bg-wa-bg' : ''
               }`}
             >
-              <div className="w-12 h-12 bg-gray-200 rounded-full shrink-0 flex items-center justify-center text-2xl">
-                {user.avatar}
+              <div className="w-12 h-12 bg-gray-200 rounded-full shrink-0 flex items-center justify-center text-2xl shadow-sm">
+                {chat.avatar}
               </div>
               <div className="ml-4 flex-1 overflow-hidden">
                 <div className="flex justify-between items-baseline">
-                  <span className="font-medium truncate">{user.name}</span>
+                  <span className="font-medium truncate text-[#111b21]">{chat.name}</span>
                   {lastMessage && (
-                    <span className="text-xs text-wa-gray ml-2 shrink-0">
+                    <span className="text-[12px] text-wa-gray ml-2 shrink-0">
                       {format(lastMessage.timestamp, 'HH:mm', { locale: tr })}
                     </span>
                   )}
                 </div>
-                <div className="text-sm text-wa-gray truncate flex items-center gap-1">
+                <div className="text-[14px] text-wa-gray truncate flex items-center gap-1 mt-0.5">
                   {lastMessage ? (
                     <>
-                      {lastMessage.senderId === currentUser?.id && (
+                      {lastMessage.senderId === currentUser?.id && !lastMessage.deleted && (
                         <span className={lastMessage.status === 'read' ? 'text-blue-400' : ''}>
                           {lastMessage.status === 'read' ? '✓✓' : '✓'}
                         </span>
                       )}
-                      <span>{lastMessage.text}</span>
+                      <span className={lastMessage.deleted ? 'italic text-wa-gray/70' : ''}>
+                        {'isGroup' in chat && lastMessage.senderId !== currentUser?.id && !lastMessage.deleted && (
+                          <span className="font-medium mr-1">{users.find(u => u.id === lastMessage.senderId)?.name.split(' ')[0]}:</span>
+                        )}
+                        {lastMessage.text}
+                      </span>
                     </>
                   ) : (
-                    'Mesaj yok'
+                    'Sohbeti başlatmak için tıklayın'
                   )}
                 </div>
               </div>

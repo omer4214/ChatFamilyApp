@@ -14,12 +14,10 @@ export default function Sidebar() {
   );
 
   return (
-    <div className="w-[30%] min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white">
+    <div className="flex flex-col h-full bg-white">
       {/* Header */}
       <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 shrink-0">
-        <div className="w-10 h-10 bg-wa-bg rounded-full flex items-center justify-center text-xl">
-          {currentUser?.avatar || '👤'}
-        </div>
+        <h1 className="text-xl font-bold">Sohbetler</h1>
         <div className="flex gap-6 text-wa-gray">
           <MessageSquare size={20} className="cursor-pointer" />
           <MoreVertical size={20} className="cursor-pointer" />
@@ -44,9 +42,15 @@ export default function Sidebar() {
       {/* Chat List */}
       <div className="flex-1 overflow-y-auto">
         {filteredUsers.map((user) => {
-          const userMessages = messages.filter(
-            (m) => m.senderId === user.id || m.receiverId === user.id
-          );
+          const userMessages = messages.filter((m) => {
+            if (user.isGroup) {
+              return m.receiverId === user.id;
+            }
+            return (
+              (m.senderId === currentUser?.id && m.receiverId === user.id) ||
+              (m.senderId === user.id && m.receiverId === currentUser?.id)
+            );
+          });
           const lastMessage = userMessages[userMessages.length - 1];
 
           return (
@@ -77,10 +81,17 @@ export default function Sidebar() {
                           {lastMessage.status === 'read' ? '✓✓' : '✓'}
                         </span>
                       )}
-                      <span>{lastMessage.text}</span>
+                      <span className="truncate">
+                        {user.isGroup && lastMessage.senderId !== currentUser?.id && (
+                          <span className="text-gray-600 font-medium mr-1">
+                            {users.find(u => u.id === lastMessage.senderId)?.name.split(' ')[0]}:
+                          </span>
+                        )}
+                        {lastMessage.text}
+                      </span>
                     </>
                   ) : (
-                    'Mesaj yok'
+                    user.isGroup ? 'Gruba hoş geldiniz!' : 'Mesaj yok'
                   )}
                 </div>
               </div>

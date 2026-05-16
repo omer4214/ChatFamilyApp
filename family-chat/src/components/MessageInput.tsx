@@ -1,51 +1,46 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Smile, Plus, Mic, Send } from 'lucide-react';
+import { Smile, Paperclip, Mic, Send } from 'lucide-react';
 import { useChat } from '@/context/ChatContext';
 
 export default function MessageInput() {
-  const [message, setMessage] = useState('');
+  const [text, setText] = useState('');
   const { sendMessage } = useChat();
 
-  const handleSend = () => {
-    if (message.trim()) {
-      sendMessage(message);
-      setMessage('');
-    }
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      handleSend();
-    }
+  const handleSend = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    sendMessage(text);
+    setText('');
   };
 
   return (
-    <div className="bg-wa-sidebar-header p-2.5 flex items-center gap-4 z-10 shrink-0">
+    <div className="bg-wa-sidebar-header px-4 py-2 flex items-center gap-4 shrink-0 z-10">
       <div className="flex gap-4 text-wa-gray">
-        <Smile size={24} className="cursor-pointer" />
-        <Plus size={24} className="cursor-pointer" />
+        <Smile size={24} className="cursor-pointer hover:text-gray-600" />
+        <Paperclip size={24} className="cursor-pointer hover:text-gray-600 -rotate-45" />
       </div>
-      <div className="flex-1 bg-white rounded-lg px-3 py-2">
+
+      <form onSubmit={handleSend} className="flex-1">
         <input
           type="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
           placeholder="Bir mesaj yazın"
-          className="w-full outline-none text-[15px]"
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          onKeyDown={handleKeyPress}
+          className="w-full bg-white rounded-lg px-4 py-2.5 outline-none text-sm"
         />
-      </div>
+      </form>
+
       <div className="text-wa-gray">
-        {message.trim() ? (
+        {text.trim() ? (
           <Send
             size={24}
-            className="cursor-pointer text-wa-teal"
+            className="cursor-pointer text-wa-teal hover:text-wa-teal-dark"
             onClick={handleSend}
           />
         ) : (
-          <Mic size={24} className="cursor-pointer" />
+          <Mic size={24} className="cursor-pointer hover:text-gray-600" />
         )}
       </div>
     </div>

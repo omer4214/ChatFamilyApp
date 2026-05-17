@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { MoreVertical, Search, Phone, Video } from 'lucide-react';
+import { MoreVertical, Search, Phone, Video, Trash2 } from 'lucide-react';
 import { useChat } from '@/context/ChatContext';
 import MessageInput from './MessageInput';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 
 export default function ChatWindow() {
-  const { activeChat, messages, currentUser, isTyping } = useChat();
+  const { activeChat, messages, currentUser, isTyping, users, deleteMessage, addReaction } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -33,10 +33,11 @@ export default function ChatWindow() {
     );
   }
 
-  const chatMessages = messages.filter(
-    (m) =>
-      (m.senderId === currentUser?.id && m.receiverId === activeChat.id) ||
-      (m.senderId === activeChat.id && m.receiverId === currentUser?.id)
+  const chatMessages = messages.filter((m) =>
+    activeChat.isGroup
+      ? m.receiverId === activeChat.id
+      : (m.senderId === currentUser?.id && m.receiverId === activeChat.id) ||
+        (m.senderId === activeChat.id && m.receiverId === currentUser?.id)
   );
 
   return (
@@ -77,18 +78,60 @@ export default function ChatWindow() {
       <div className="flex-1 overflow-y-auto p-4 md:p-10 z-10 space-y-1">
         {chatMessages.map((msg) => {
           const isMe = msg.senderId === currentUser?.id;
+          const sender = users.find((u) => u.id === msg.senderId);
+
           return (
             <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
               <div
-                className={`p-2 rounded-lg shadow-sm max-w-[70%] relative mb-1 ${
-                  isMe
-                    ? 'bg-wa-outgoing rounded-tr-none'
-                    : 'bg-wa-incoming rounded-tl-none'
+                className={`p-2 rounded-lg shadow-sm max-w-[70%] relative mb-1 group ${
+                  isMe ? 'bg-wa-outgoing rounded-tr-none' : 'bg-wa-incoming rounded-tl-none'
                 }`}
               >
-                <p className="text-[14.5px] pr-12 leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                {!isMe && activeChat.isGroup && (
+                  <div className="text-xs font-bold text-wa-teal-dark mb-1">
+                    {sender?.name || 'Bilinmeyen'}
+                  </div>
+                )}
+                <p
+                  className={`text-[14.5px] pr-12 leading-relaxed whitespace-pre-wrap ${
+                    msg.deleted ? 'italic text-wa-gray/60' : ''
+                  }`}
+                >
+                  {msg.text}
+                </p>
+
+                {/* Message Actions */}
+                {!msg.deleted && (
+                  <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex bg-inherit rounded-bl-lg pl-1 pb-1">
+                    <div className="relative group/actions">
+                      <MoreVertical size={16} className="text-wa-gray cursor-pointer" />
+                      <div className="absolute right-0 top-5 bg-white shadow-lg rounded-lg py-2 hidden group-hover/actions:block z-50 border border-wa-border min-w-[120px]">
+                        <button
+                          onClick={() => deleteMessage(msg.id)}
+                          className="flex items-center gap-2 px-4 py-2 hover:bg-wa-bg w-full text-left text-sm text-red-500"
+                        >
+                          <Trash2 size={14} /> Sil
+                        </button>
+                        <div className="h-[1px] bg-wa-border my-1"></div>
+                        <div className="px-4 py-1 text-[10px] text-wa-gray uppercase font-bold">Tepki Ver</div>
+                        <div className="flex gap-2 px-4 py-2">
+                           {['❤️', '👍', '😂', '😮', '😢', '🙏'].map(emoji => (
+                             <button
+                               key={emoji}
+                               onClick={() => addReaction(msg.id, emoji)}
+                               className="hover:scale-125 transition-transform"
+                             >
+                               {emoji}
+                             </button>
+                           ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-end gap-1 mt-1">
-                   <span className="text-[10px] text-wa-gray leading-none">
+                  <span className="text-[10px] text-wa-gray leading-none">
                     {format(msg.timestamp, 'HH:mm', { locale: tr })}
                   </span>
                   {isMe && (
@@ -97,6 +140,16 @@ export default function ChatWindow() {
                     </span>
                   )}
                 </div>
+                {msg.reactions && Object.keys(msg.reactions).length > 0 && (
+                  <div className={`absolute -bottom-3 ${isMe ? 'right-0' : 'left-0'} flex gap-1 bg-white rounded-full px-1 shadow-sm border border-gray-100 z-20`}>
+                    {Object.entries(msg.reactions).map(([emoji, userIds]) => (
+                      <div key={emoji} className="flex items-center gap-0.5 text-[10px]">
+                        <span>{emoji}</span>
+                        {userIds.length > 1 && <span className="text-gray-500">{userIds.length}</span>}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           );

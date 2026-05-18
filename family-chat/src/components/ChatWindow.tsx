@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { MoreVertical, Search, Phone, Video } from 'lucide-react';
+import { MoreVertical, Search, Phone, Video, Smile, Trash2 } from 'lucide-react';
 import { useChat } from '@/context/ChatContext';
 import MessageInput from './MessageInput';
-import { format } from 'date-fns';
+import { format, isSameDay, isYesterday } from 'date-fns';
 import { tr } from 'date-fns/locale';
 
 export default function ChatWindow() {
-  const { activeChat, messages, currentUser, isTyping } = useChat();
+  const { activeChat, messages, currentUser, isTyping, addReaction, deleteMessage, users } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -35,12 +35,20 @@ export default function ChatWindow() {
 
   const chatMessages = messages.filter(
     (m) =>
-      (m.senderId === currentUser?.id && m.receiverId === activeChat.id) ||
-      (m.senderId === activeChat.id && m.receiverId === currentUser?.id)
+      activeChat.isGroup
+        ? m.receiverId === activeChat.id
+        : (m.senderId === currentUser?.id && m.receiverId === activeChat.id) ||
+          (m.senderId === activeChat.id && m.receiverId === currentUser?.id)
   );
 
+  const formatMessageDate = (date: Date) => {
+    if (isSameDay(date, new Date())) return 'BUGÜN';
+    if (isYesterday(date)) return 'DÜN';
+    return format(date, 'd MMMM yyyy', { locale: tr }).toUpperCase();
+  };
+
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#efeae2] relative">
+    <div className="flex-1 flex flex-col h-full bg-[#efeae2] relative overflow-hidden">
       {/* Background Pattern Mockup */}
       <div
         className="absolute inset-0 opacity-[0.06] pointer-events-none"
@@ -74,31 +82,91 @@ export default function ChatWindow() {
       </div>
 
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-10 z-10 space-y-1">
-        {chatMessages.map((msg) => {
+      <div className="flex-1 overflow-y-auto p-4 md:px-16 md:py-4 z-10 space-y-1">
+        {chatMessages.map((msg, index) => {
           const isMe = msg.senderId === currentUser?.id;
+          const showDateSeparator = index === 0 || !isSameDay(msg.timestamp, chatMessages[index - 1].timestamp);
+          const sender = users.find(u => u.id === msg.senderId);
+
           return (
-            <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-              <div
-                className={`p-2 rounded-lg shadow-sm max-w-[70%] relative mb-1 ${
-                  isMe
-                    ? 'bg-wa-outgoing rounded-tr-none'
-                    : 'bg-wa-incoming rounded-tl-none'
-                }`}
-              >
-                <p className="text-[14.5px] pr-12 leading-relaxed whitespace-pre-wrap">{msg.text}</p>
-                <div className="flex items-center justify-end gap-1 mt-1">
-                   <span className="text-[10px] text-wa-gray leading-none">
-                    {format(msg.timestamp, 'HH:mm', { locale: tr })}
-                  </span>
-                  {isMe && (
-                    <span className={`text-[14px] leading-none ${msg.status === 'read' ? 'text-blue-400' : 'text-wa-gray'}`}>
-                      {msg.status === 'read' ? '✓✓' : '✓'}
+            <React.Fragment key={msg.id}>
+              {showDateSeparator && (
+                <div className="flex justify-center my-4">
+                  <div className="bg-white/90 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 shadow-sm uppercase tracking-wider">
+                    {formatMessageDate(msg.timestamp)}
+                  </div>
+                </div>
+              )}
+              <div className={`flex group mb-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`p-1.5 px-2 rounded-lg shadow-sm max-w-[70%] relative ${
+                    isMe
+                      ? 'bg-wa-outgoing rounded-tr-none'
+                      : 'bg-wa-incoming rounded-tl-none'
+                  }`}
+                >
+                  {/* Actions Menu */}
+                  {!msg.deleted && (
+                    <div className="absolute right-1 top-1 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                       <div className="flex bg-white/80 rounded-full shadow-sm">
+                          <button
+                            onClick={() => addReaction(msg.id, '❤️')}
+                            className="p-1 hover:text-red-500 transition-colors"
+                          >
+                            <Smile size={16} />
+                          </button>
+                          {isMe && (
+                            <button
+                              onClick={() => deleteMessage(msg.id)}
+                              className="p-1 hover:text-red-500 transition-colors"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
+                       </div>
+                    </div>
+                  )}
+
+                  {!isMe && activeChat.isGroup && (
+                    <div className="text-[13px] font-bold text-wa-teal-dark mb-0.5">
+                      {sender?.name}
+                    </div>
+                  )}
+
+                  {msg.image && (
+                    <div className="mb-1 rounded overflow-hidden">
+                      <img src={msg.image} alt="Sent image" className="max-w-full h-auto" />
+                    </div>
+                  )}
+
+                  <p className={`text-[14.5px] pr-10 leading-relaxed whitespace-pre-wrap ${msg.deleted ? 'italic text-gray-500' : ''}`}>
+                    {msg.text}
+                  </p>
+
+                  <div className="flex items-center justify-end gap-1 mt-0.5">
+                    <span className="text-[10px] text-wa-gray leading-none">
+                      {format(msg.timestamp, 'HH:mm', { locale: tr })}
                     </span>
+                    {isMe && !msg.deleted && (
+                      <span className={`text-[14px] leading-none ${msg.status === 'read' ? 'text-blue-400' : 'text-wa-gray'}`}>
+                        {msg.status === 'read' ? '✓✓' : '✓'}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Reactions Display */}
+                  {msg.reactions && Object.entries(msg.reactions).length > 0 && (
+                    <div className="absolute -bottom-2 -left-1 flex bg-white rounded-full px-1 shadow-sm border border-gray-100 scale-90">
+                      {Object.entries(msg.reactions).map(([emoji, userIds]) => (
+                        <span key={emoji} title={userIds.length.toString()} className="text-[12px]">
+                          {emoji}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
-            </div>
+            </React.Fragment>
           );
         })}
         {isTyping && (

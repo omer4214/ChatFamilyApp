@@ -17,9 +17,7 @@ export default function Sidebar() {
     <div className="w-[30%] min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white">
       {/* Header */}
       <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 shrink-0">
-        <div className="w-10 h-10 bg-wa-bg rounded-full flex items-center justify-center text-xl">
-          {currentUser?.avatar || '👤'}
-        </div>
+        <h1 className="text-xl font-bold text-gray-800">Sohbetler</h1>
         <div className="flex gap-6 text-wa-gray">
           <MessageSquare size={20} className="cursor-pointer" />
           <MoreVertical size={20} className="cursor-pointer" />
@@ -57,7 +55,7 @@ export default function Sidebar() {
                 activeChat?.id === user.id ? 'bg-wa-bg' : ''
               }`}
             >
-              <div className="w-12 h-12 bg-gray-200 rounded-full shrink-0 flex items-center justify-center text-2xl">
+              <div className={`w-12 h-12 ${user.isGroup ? 'bg-wa-teal text-white' : 'bg-gray-200'} rounded-full shrink-0 flex items-center justify-center text-2xl`}>
                 {user.avatar}
               </div>
               <div className="ml-4 flex-1 overflow-hidden">
@@ -72,15 +70,22 @@ export default function Sidebar() {
                 <div className="text-sm text-wa-gray truncate flex items-center gap-1">
                   {lastMessage ? (
                     <>
-                      {lastMessage.senderId === currentUser?.id && (
-                        <span className={lastMessage.status === 'read' ? 'text-blue-400' : ''}>
+                      {lastMessage.senderId === currentUser?.id && !lastMessage.deleted && (
+                        <span className={lastMessage.status === 'read' ? 'text-blue-400 font-bold' : ''}>
                           {lastMessage.status === 'read' ? '✓✓' : '✓'}
                         </span>
                       )}
-                      <span>{lastMessage.text}</span>
+                      <span className={lastMessage.deleted ? 'italic text-wa-gray/60 text-xs' : ''}>
+                        {user.isGroup && lastMessage.senderId !== currentUser?.id && !lastMessage.deleted && (
+                          <span className="font-medium text-gray-600 mr-1">
+                            {users.find(u => u.id === lastMessage.senderId)?.name.split(' ')[0]}:
+                          </span>
+                        )}
+                        {lastMessage.text}
+                      </span>
                     </>
                   ) : (
-                    'Mesaj yok'
+                    'Sohbeti başlat'
                   )}
                 </div>
               </div>

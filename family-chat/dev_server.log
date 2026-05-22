@@ -5,13 +5,8 @@
 ▲ Next.js 16.2.4 (Turbopack)
 - Local:         http://localhost:3000
 - Network:       http://192.168.0.2:3000
-✓ Ready in 557ms
+✓ Ready in 514ms
 
 ○ Compiling / ...
- GET / 200 in 6.2s (next.js: 5.8s, application-code: 386ms)
- GET / 200 in 765ms (next.js: 619ms, application-code: 146ms)
- GET / 200 in 68ms (next.js: 9ms, application-code: 58ms)
- GET / 200 in 60ms (next.js: 4ms, application-code: 56ms)
- GET / 200 in 61ms (next.js: 4ms, application-code: 57ms)
- GET / 200 in 52ms (next.js: 3ms, application-code: 49ms)
-[?25h
+ GET / 200 in 5.7s (next.js: 5.3s, application-code: 365ms)
+ GET / 200 in 76ms (next.js: 8ms, application-code: 68ms)

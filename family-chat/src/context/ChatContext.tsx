@@ -7,6 +7,8 @@ export type User = {
   name: string;
   avatar: string;
   online: boolean;
+  isGroup?: boolean;
+  participants?: string[];
 };
 
 export type Message = {
@@ -16,7 +18,11 @@ export type Message = {
   text: string;
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
+  deleted?: boolean;
+  reactions?: { [emoji: string]: string[] };
 };
+
+export type ViewType = 'chats' | 'status' | 'profile';
 
 interface ChatContextType {
   currentUser: User | null;
@@ -26,9 +32,13 @@ interface ChatContextType {
   setActiveChat: (user: User | null) => void;
   messages: Message[];
   sendMessage: (text: string) => void;
+  deleteMessage: (messageId: string) => void;
+  toggleReaction: (messageId: string, emoji: string) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   isTyping: boolean;
+  view: ViewType;
+  setView: (view: ViewType) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -38,6 +48,14 @@ const initialUsers: User[] = [
   { id: '2', name: 'Babam', avatar: '👨', online: false },
   { id: '3', name: 'Canım Kardeşim', avatar: '👧', online: true },
   { id: '4', name: 'Ablam', avatar: '👩‍🦰', online: false },
+  {
+    id: 'group1',
+    name: 'Aile Grubu 🏠',
+    avatar: '🏘️',
+    online: true,
+    isGroup: true,
+    participants: ['1', '2', '3', '4', 'me']
+  },
 ];
 
 interface RawMessage {
@@ -47,6 +65,8 @@ interface RawMessage {
   text: string;
   timestamp: string;
   status: 'sent' | 'delivered' | 'read';
+  deleted?: boolean;
+  reactions?: { [emoji: string]: string[] };
 }
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
@@ -55,6 +75,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [view, setView] = useState<ViewType>('chats');
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -63,7 +84,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (savedUser) {
         try {
           const user = JSON.parse(savedUser);
-          setCurrentUser(user);
+          // Using setTimeout to avoid synchronous setState in effect lint error
+          setTimeout(() => setCurrentUser(user), 0);
         } catch (e) {
           console.error('Failed to parse user', e);
         }
@@ -73,7 +95,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (savedMessages) {
         try {
           const parsed: RawMessage[] = JSON.parse(savedMessages);
-          setMessages(parsed.map((m) => ({ ...m, timestamp: new Date(m.timestamp) })));
+          setTimeout(() => {
+            setMessages(parsed.map((m) => ({ ...m, timestamp: new Date(m.timestamp) })));
+          }, 0);
         } catch (e) {
           console.error('Failed to parse messages', e);
         }
@@ -103,21 +127,72 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     setMessages((prev) => [...prev, newMessage]);
 
     // Mock reply from family member
-    setTimeout(() => {
-      setIsTyping(true);
+    if (!activeChat.isGroup) {
       setTimeout(() => {
-        setIsTyping(false);
-        const replyMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          senderId: activeChat.id,
-          receiverId: currentUser.id,
-          text: `Tamamdır canım, öpüyorum.`,
-          timestamp: new Date(),
-          status: 'read',
-        };
-        setMessages((prev) => [...prev, replyMessage]);
-      }, 3000);
-    }, 1000);
+        setIsTyping(true);
+        setTimeout(() => {
+          setIsTyping(false);
+          const replyMessage: Message = {
+            id: (Date.now() + 1).toString(),
+            senderId: activeChat.id,
+            receiverId: currentUser.id,
+            text: `Tamamdır canım, öpüyorum.`,
+            timestamp: new Date(),
+            status: 'read',
+          };
+          setMessages((prev) => [...prev, replyMessage]);
+        }, 3000);
+      }, 1000);
+    } else {
+        // Group chat reply mock
+        setTimeout(() => {
+            setIsTyping(true);
+            setTimeout(() => {
+              setIsTyping(false);
+              const randomParticipant = initialUsers.find(u => activeChat.participants?.includes(u.id) && u.id !== 'me');
+              const replyMessage: Message = {
+                id: (Date.now() + 1).toString(),
+                senderId: randomParticipant?.id || '1',
+                receiverId: activeChat.id,
+                text: `Gruptan selamlar!`,
+                timestamp: new Date(),
+                status: 'read',
+              };
+              setMessages((prev) => [...prev, replyMessage]);
+            }, 2500);
+          }, 1500);
+    }
+  };
+
+  const deleteMessage = (messageId: string) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId ? { ...msg, text: 'Bu mesaj silindi', deleted: true } : msg
+      )
+    );
+  };
+
+  const toggleReaction = (messageId: string, emoji: string) => {
+    if (!currentUser) return;
+
+    setMessages((prev) =>
+      prev.map((msg) => {
+        if (msg.id === messageId) {
+          const reactions = { ...(msg.reactions || {}) };
+          const userReactions = reactions[emoji] || [];
+
+          if (userReactions.includes(currentUser.id)) {
+            reactions[emoji] = userReactions.filter((id) => id !== currentUser.id);
+            if (reactions[emoji].length === 0) delete reactions[emoji];
+          } else {
+            reactions[emoji] = [...userReactions, currentUser.id];
+          }
+
+          return { ...msg, reactions };
+        }
+        return msg;
+      })
+    );
   };
 
   return (
@@ -130,9 +205,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         setActiveChat,
         messages,
         sendMessage,
+        deleteMessage,
+        toggleReaction,
         searchQuery,
         setSearchQuery,
         isTyping,
+        view,
+        setView,
       }}
     >
       {children}

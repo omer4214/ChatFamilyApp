@@ -7,6 +7,8 @@ export type User = {
   name: string;
   avatar: string;
   online: boolean;
+  isGroup?: boolean;
+  about?: string;
 };
 
 export type Message = {
@@ -16,7 +18,11 @@ export type Message = {
   text: string;
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
+  reactions?: { [emoji: string]: string[] };
+  deleted?: boolean;
 };
+
+export type AppView = 'chats' | 'status' | 'profile';
 
 interface ChatContextType {
   currentUser: User | null;
@@ -26,18 +32,23 @@ interface ChatContextType {
   setActiveChat: (user: User | null) => void;
   messages: Message[];
   sendMessage: (text: string) => void;
+  deleteMessage: (id: string) => void;
+  addReaction: (messageId: string, emoji: string) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+  view: AppView;
+  setView: (view: AppView) => void;
   isTyping: boolean;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
 const initialUsers: User[] = [
-  { id: '1', name: 'Annem ❤️', avatar: '👩', online: true },
-  { id: '2', name: 'Babam', avatar: '👨', online: false },
-  { id: '3', name: 'Canım Kardeşim', avatar: '👧', online: true },
-  { id: '4', name: 'Ablam', avatar: '👩‍🦰', online: false },
+  { id: 'group1', name: 'Aile Grubu 🏠', avatar: '👨‍👩‍👧‍👦', online: true, isGroup: true, about: 'Canım ailem' },
+  { id: '1', name: 'Annem ❤️', avatar: '👩', online: true, about: 'Müsait' },
+  { id: '2', name: 'Babam', avatar: '👨', online: false, about: 'İşteyim' },
+  { id: '3', name: 'Canım Kardeşim', avatar: '👧', online: true, about: 'Okulda' },
+  { id: '4', name: 'Ablam', avatar: '👩‍🦰', online: false, about: 'Dışarıda' },
 ];
 
 interface RawMessage {
@@ -47,6 +58,8 @@ interface RawMessage {
   text: string;
   timestamp: string;
   status: 'sent' | 'delivered' | 'read';
+  reactions?: { [emoji: string]: string[] };
+  deleted?: boolean;
 }
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
@@ -54,6 +67,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [activeChat, setActiveChat] = useState<User | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [view, setView] = useState<AppView>('chats');
   const [isTyping, setIsTyping] = useState(false);
 
   // Load from localStorage on mount
@@ -63,7 +77,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (savedUser) {
         try {
           const user = JSON.parse(savedUser);
-          setCurrentUser(user);
+          // Use setTimeout to avoid synchronous setState in effect
+          setTimeout(() => setCurrentUser(user), 0);
         } catch (e) {
           console.error('Failed to parse user', e);
         }
@@ -73,7 +88,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (savedMessages) {
         try {
           const parsed: RawMessage[] = JSON.parse(savedMessages);
-          setMessages(parsed.map((m) => ({ ...m, timestamp: new Date(m.timestamp) })));
+          // Use setTimeout to avoid synchronous setState in effect
+          setTimeout(() => {
+            setMessages(parsed.map((m) => ({ ...m, timestamp: new Date(m.timestamp) })));
+          }, 0);
         } catch (e) {
           console.error('Failed to parse messages', e);
         }
@@ -102,15 +120,19 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
     setMessages((prev) => [...prev, newMessage]);
 
-    // Mock reply from family member
+    // Mock reply from family member or group
     setTimeout(() => {
       setIsTyping(true);
       setTimeout(() => {
         setIsTyping(false);
+        const sender = activeChat.isGroup
+          ? initialUsers.find(u => u.id !== 'group1' && u.id !== currentUser.id) || initialUsers[1]
+          : activeChat;
+
         const replyMessage: Message = {
           id: (Date.now() + 1).toString(),
-          senderId: activeChat.id,
-          receiverId: currentUser.id,
+          senderId: sender.id,
+          receiverId: activeChat.isGroup ? activeChat.id : currentUser.id,
           text: `Tamamdır canım, öpüyorum.`,
           timestamp: new Date(),
           status: 'read',
@@ -118,6 +140,30 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         setMessages((prev) => [...prev, replyMessage]);
       }, 3000);
     }, 1000);
+  };
+
+  const deleteMessage = (id: string) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, text: 'Bu mesaj silindi', deleted: true } : m))
+    );
+  };
+
+  const addReaction = (messageId: string, emoji: string) => {
+    if (!currentUser) return;
+    setMessages((prev) =>
+      prev.map((m) => {
+        if (m.id !== messageId) return m;
+        const reactions = { ...(m.reactions || {}) };
+        const users = [...(reactions[emoji] || [])];
+        if (users.includes(currentUser.id)) {
+          reactions[emoji] = users.filter((id) => id !== currentUser.id);
+          if (reactions[emoji].length === 0) delete reactions[emoji];
+        } else {
+          reactions[emoji] = [...users, currentUser.id];
+        }
+        return { ...m, reactions };
+      })
+    );
   };
 
   return (
@@ -130,8 +176,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         setActiveChat,
         messages,
         sendMessage,
+        deleteMessage,
+        addReaction,
         searchQuery,
         setSearchQuery,
+        view,
+        setView,
         isTyping,
       }}
     >

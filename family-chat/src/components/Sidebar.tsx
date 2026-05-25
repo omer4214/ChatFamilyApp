@@ -1,27 +1,47 @@
 'use client';
 
 import React from 'react';
-import { Search, MoreVertical, MessageSquare, Filter } from 'lucide-react';
+import { Search, MoreVertical, MessageSquare, Filter, CircleDot, UserCircle } from 'lucide-react';
 import { useChat } from '@/context/ChatContext';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
+import StatusView from './StatusView';
+import ProfileView from './ProfileView';
 
 export default function Sidebar() {
-  const { users, activeChat, setActiveChat, messages, searchQuery, setSearchQuery, currentUser } = useChat();
+  const {
+    users,
+    activeChat,
+    setActiveChat,
+    messages,
+    searchQuery,
+    setSearchQuery,
+    currentUser,
+    view,
+    setView
+  } = useChat();
+
+  if (view === 'status') return <StatusView />;
+  if (view === 'profile') return <ProfileView />;
 
   const filteredUsers = users.filter((user) =>
     user.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
-    <div className="w-[30%] min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white">
+    <div className={`w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white ${activeChat ? 'hidden md:flex' : 'flex'}`}>
       {/* Header */}
       <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 shrink-0">
-        <div className="w-10 h-10 bg-wa-bg rounded-full flex items-center justify-center text-xl">
+        <div
+          className="w-10 h-10 bg-wa-bg rounded-full flex items-center justify-center text-xl cursor-pointer"
+          onClick={() => setView('profile')}
+        >
           {currentUser?.avatar || '👤'}
         </div>
         <div className="flex gap-6 text-wa-gray">
-          <MessageSquare size={20} className="cursor-pointer" />
+          <CircleDot size={20} className="cursor-pointer" title="Durum" onClick={() => setView('status')} />
+          <MessageSquare size={20} className="cursor-pointer" title="Yeni Sohbet" />
+          <UserCircle size={20} className="cursor-pointer" title="Profil" onClick={() => setView('profile')} />
           <MoreVertical size={20} className="cursor-pointer" />
         </div>
       </div>
@@ -44,10 +64,12 @@ export default function Sidebar() {
       {/* Chat List */}
       <div className="flex-1 overflow-y-auto">
         {filteredUsers.map((user) => {
-          const userMessages = messages.filter(
-            (m) => m.senderId === user.id || m.receiverId === user.id
-          );
-          const lastMessage = userMessages[userMessages.length - 1];
+          // Refined message filtering for last message
+          const displayMessages = user.isGroup
+            ? messages.filter(m => m.receiverId === user.id)
+            : messages.filter(m => (m.senderId === user.id && m.receiverId === currentUser?.id) || (m.senderId === currentUser?.id && m.receiverId === user.id));
+
+          const lastMessage = displayMessages[displayMessages.length - 1];
 
           return (
             <div
@@ -77,7 +99,10 @@ export default function Sidebar() {
                           {lastMessage.status === 'read' ? '✓✓' : '✓'}
                         </span>
                       )}
-                      <span>{lastMessage.text}</span>
+                      {user.isGroup && lastMessage.senderId !== currentUser?.id && (
+                        <span className="font-medium">{users.find(u => u.id === lastMessage.senderId)?.name.split(' ')[0]}: </span>
+                      )}
+                      <span className={lastMessage.deleted ? 'italic' : ''}>{lastMessage.text}</span>
                     </>
                   ) : (
                     'Mesaj yok'

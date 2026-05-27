@@ -1,27 +1,59 @@
 'use client';
 
 import React from 'react';
-import { Search, MoreVertical, MessageSquare, Filter } from 'lucide-react';
+import { Search, MoreVertical, MessageSquare, Filter, CircleDashed } from 'lucide-react';
 import { useChat } from '@/context/ChatContext';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
+import StatusView from './StatusView';
+import ProfileView from './ProfileView';
 
 export default function Sidebar() {
-  const { users, activeChat, setActiveChat, messages, searchQuery, setSearchQuery, currentUser } = useChat();
+  const {
+    users,
+    activeChat,
+    setActiveChat,
+    messages,
+    searchQuery,
+    setSearchQuery,
+    currentUser,
+    view,
+    setView
+  } = useChat();
 
   const filteredUsers = users.filter((user) =>
     user.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  if (view === 'status') {
+    return (
+      <div className="w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20">
+        <StatusView />
+      </div>
+    );
+  }
+
+  if (view === 'profile') {
+    return (
+      <div className="w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20">
+        <ProfileView />
+      </div>
+    );
+  }
+
   return (
-    <div className="w-[30%] min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white">
+    <div className={`w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white ${activeChat ? 'hidden md:flex' : 'flex'}`}>
       {/* Header */}
       <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 shrink-0">
-        <div className="w-10 h-10 bg-wa-bg rounded-full flex items-center justify-center text-xl">
+        <div
+          className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-xl cursor-pointer"
+          onClick={() => setView('profile')}
+        >
           {currentUser?.avatar || '👤'}
         </div>
-        <div className="flex gap-6 text-wa-gray">
-          <MessageSquare size={20} className="cursor-pointer" />
+        <div className="flex gap-6 text-wa-gray items-center">
+          <CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} title="Durum" />
+          <MessageSquare size={20} className="cursor-pointer" title="Yeni Sohbet" />
           <MoreVertical size={20} className="cursor-pointer" />
         </div>
       </div>
@@ -45,7 +77,7 @@ export default function Sidebar() {
       <div className="flex-1 overflow-y-auto">
         {filteredUsers.map((user) => {
           const userMessages = messages.filter(
-            (m) => m.senderId === user.id || m.receiverId === user.id
+            (m) => user.isGroup ? m.receiverId === user.id : (m.senderId === user.id || m.receiverId === user.id)
           );
           const lastMessage = userMessages[userMessages.length - 1];
 
@@ -72,12 +104,14 @@ export default function Sidebar() {
                 <div className="text-sm text-wa-gray truncate flex items-center gap-1">
                   {lastMessage ? (
                     <>
-                      {lastMessage.senderId === currentUser?.id && (
+                      {lastMessage.senderId === currentUser?.id && !lastMessage.deleted && (
                         <span className={lastMessage.status === 'read' ? 'text-blue-400' : ''}>
                           {lastMessage.status === 'read' ? '✓✓' : '✓'}
                         </span>
                       )}
-                      <span>{lastMessage.text}</span>
+                      <span className={lastMessage.deleted ? 'italic text-wa-gray/60' : ''}>
+                        {lastMessage.text}
+                      </span>
                     </>
                   ) : (
                     'Mesaj yok'

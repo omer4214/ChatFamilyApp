@@ -13,7 +13,7 @@ function MainApp() {
   }
 
   return (
-    <div className="flex h-screen bg-wa-bg p-4 md:py-8 lg:px-[5%] xl:px-[10%]">
+    <div className="flex h-screen bg-wa-bg md:p-4 lg:p-8 lg:px-[5%] xl:px-[10%]">
       <div className="flex w-full h-full shadow-2xl overflow-hidden bg-white">
         <Sidebar />
         <ChatWindow />

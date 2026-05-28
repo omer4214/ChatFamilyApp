@@ -15,6 +15,7 @@ export type Message = {
   senderId: string;
   receiverId: string;
   text: string;
+  image?: string;
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
@@ -30,7 +31,7 @@ interface ChatContextType {
   activeChat: User | null;
   setActiveChat: (user: User | null) => void;
   messages: Message[];
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, image?: string) => void;
   deleteMessage: (messageId: string) => void;
   reactToMessage: (messageId: string, emoji: string) => void;
   searchQuery: string;
@@ -38,6 +39,7 @@ interface ChatContextType {
   isTyping: boolean;
   view: ViewType;
   setView: (view: ViewType) => void;
+  addUser: (name: string) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -63,6 +65,7 @@ interface RawMessage {
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [users, setUsers] = useState<User[]>(initialUsers);
   const [activeChat, setActiveChat] = useState<User | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -92,17 +95,33 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           console.error('Failed to parse messages', e);
         }
       }
+
+      const savedUsers = localStorage.getItem('family_chat_users');
+      if (savedUsers) {
+        try {
+          const parsed: User[] = JSON.parse(savedUsers);
+          setTimeout(() => setUsers(parsed), 0);
+        } catch (e) {
+          console.error('Failed to parse users', e);
+        }
+      }
     }
   }, []);
 
-  // Save messages to localStorage
+  // Save to localStorage
   useEffect(() => {
     if (messages.length > 0) {
       localStorage.setItem('family_chat_messages', JSON.stringify(messages));
     }
   }, [messages]);
 
-  const sendMessage = (text: string) => {
+  useEffect(() => {
+    if (users.length > initialUsers.length) {
+      localStorage.setItem('family_chat_users', JSON.stringify(users));
+    }
+  }, [users]);
+
+  const sendMessage = (text: string, image?: string) => {
     if (!currentUser || !activeChat) return;
 
     const newMessage: Message = {
@@ -110,6 +129,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       senderId: currentUser.id,
       receiverId: activeChat.id,
       text,
+      image,
       timestamp: new Date(),
       status: 'sent',
     };
@@ -122,7 +142,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         setIsTyping(true);
         setTimeout(() => {
           setIsTyping(false);
-          const randomMember = initialUsers.filter(u => !u.isGroup)[Math.floor(Math.random() * (initialUsers.length - 1))];
+          const members = users.filter(u => !u.isGroup);
+          const randomMember = members[Math.floor(Math.random() * members.length)];
           const replyMessage: Message = {
             id: (Date.now() + 1).toString(),
             senderId: randomMember.id,
@@ -179,12 +200,22 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addUser = (name: string) => {
+    const newUser: User = {
+      id: Date.now().toString(),
+      name,
+      avatar: '👤',
+      online: false,
+    };
+    setUsers(prev => [...prev, newUser]);
+  };
+
   return (
     <ChatContext.Provider
       value={{
         currentUser,
         setCurrentUser,
-        users: initialUsers,
+        users,
         activeChat,
         setActiveChat,
         messages,
@@ -196,6 +227,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         isTyping,
         view,
         setView,
+        addUser,
       }}
     >
       {children}

@@ -18,8 +18,16 @@ export default function Sidebar() {
     setSearchQuery,
     currentUser,
     view,
-    setView
+    setView,
+    addUser
   } = useChat();
+
+  const handleAddNewChat = () => {
+    const name = prompt('Yeni kişi ismi girin:');
+    if (name) {
+      addUser(name);
+    }
+  };
 
   const filteredUsers = users.filter((user) =>
     user.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -52,8 +60,8 @@ export default function Sidebar() {
           {currentUser?.avatar || '👤'}
         </div>
         <div className="flex gap-6 text-wa-gray items-center">
-          <CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} title="Durum" />
-          <MessageSquare size={20} className="cursor-pointer" title="Yeni Sohbet" />
+          <CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} />
+          <MessageSquare size={20} className="cursor-pointer" onClick={handleAddNewChat} />
           <MoreVertical size={20} className="cursor-pointer" />
         </div>
       </div>

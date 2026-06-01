@@ -4,9 +4,12 @@ import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
 import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
 
+const AVATARS = ['👤', '👨‍💻', '👩‍💻', '🐱', '🐶', '🦊', '🦁', '🐸', '🦄', '🍎', '🍕', '⚽', '🎸', '🚀', '🌈'];
+
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
+  const [isChoosingAvatar, setIsChoosingAvatar] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
 
   const handleSave = () => {
@@ -16,6 +19,15 @@ export default function ProfileView() {
       localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
     }
     setIsEditing(false);
+  };
+
+  const handleAvatarChange = (avatar: string) => {
+    if (currentUser) {
+      const updatedUser = { ...currentUser, avatar };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+    }
+    setIsChoosingAvatar(false);
   };
 
   return (
@@ -31,7 +43,7 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
+          <div className="relative group cursor-pointer" onClick={() => setIsChoosingAvatar(!isChoosingAvatar)}>
             <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
               {currentUser?.avatar}
             </div>
@@ -40,6 +52,20 @@ export default function ProfileView() {
               <span className="text-xs mt-2 uppercase text-center px-8">Profil fotoğrafını değiştir</span>
             </div>
           </div>
+
+          {isChoosingAvatar && (
+            <div className="mt-6 bg-white p-4 rounded-xl shadow-lg border border-wa-border grid grid-cols-5 gap-3 max-w-[300px]">
+              {AVATARS.map(emoji => (
+                <button
+                  key={emoji}
+                  onClick={() => handleAvatarChange(emoji)}
+                  className="text-3xl hover:scale-125 transition-transform p-1"
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Name Section */}

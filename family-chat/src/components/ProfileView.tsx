@@ -4,9 +4,12 @@ import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
 import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
 
+const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '🧔', '👱‍♀️', '👱‍♂️', '🐱', '🐶', '🦄', '🦁', '🐷', '🦊'];
+
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
 
   const handleSave = () => {
@@ -31,7 +34,10 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
+          <div
+            className="relative group cursor-pointer"
+            onClick={() => setShowAvatarPicker(!showAvatarPicker)}
+          >
             <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
               {currentUser?.avatar}
             </div>
@@ -40,6 +46,27 @@ export default function ProfileView() {
               <span className="text-xs mt-2 uppercase text-center px-8">Profil fotoğrafını değiştir</span>
             </div>
           </div>
+
+          {showAvatarPicker && (
+            <div className="mt-6 bg-white p-4 rounded-xl shadow-xl grid grid-cols-4 gap-4 animate-in zoom-in-95 duration-200 border border-wa-border/50">
+              {AVATARS.map((avatar) => (
+                <button
+                  key={avatar}
+                  onClick={() => {
+                    if (currentUser) {
+                      const updated = { ...currentUser, avatar };
+                      setCurrentUser(updated);
+                      localStorage.setItem('family_chat_user', JSON.stringify(updated));
+                    }
+                    setShowAvatarPicker(false);
+                  }}
+                  className="text-3xl hover:bg-wa-bg p-2 rounded-lg transition-colors"
+                >
+                  {avatar}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Name Section */}

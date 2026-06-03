@@ -15,6 +15,7 @@ export type Message = {
   senderId: string;
   receiverId: string;
   text: string;
+  image?: string;
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
@@ -30,7 +31,7 @@ interface ChatContextType {
   activeChat: User | null;
   setActiveChat: (user: User | null) => void;
   messages: Message[];
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, image?: string) => void;
   deleteMessage: (messageId: string) => void;
   reactToMessage: (messageId: string, emoji: string) => void;
   searchQuery: string;
@@ -55,6 +56,7 @@ interface RawMessage {
   senderId: string;
   receiverId: string;
   text: string;
+  image?: string;
   timestamp: string;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
@@ -102,7 +104,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     }
   }, [messages]);
 
-  const sendMessage = (text: string) => {
+  const sendMessage = (text: string, image?: string) => {
     if (!currentUser || !activeChat) return;
 
     const newMessage: Message = {
@@ -110,6 +112,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       senderId: currentUser.id,
       receiverId: activeChat.id,
       text,
+      image,
       timestamp: new Date(),
       status: 'sent',
     };

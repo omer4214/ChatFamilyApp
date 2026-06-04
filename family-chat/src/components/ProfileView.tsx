@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
-import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
+import { ArrowLeft, Edit2, Check } from 'lucide-react';
 
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
@@ -18,12 +18,24 @@ export default function ProfileView() {
     setIsEditing(false);
   };
 
+  const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '🦊', '🐱', '🐼', '🐨', '🦁', '🐸', '🚀', '⭐', '🌈'];
+
+  const changeAvatar = (avatar: string) => {
+    if (currentUser) {
+      const updatedUser = { ...currentUser, avatar };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+    }
+  };
+
   return (
     <div className="flex flex-col h-full bg-wa-bg/30">
       {/* Header */}
       <div className="h-[108px] bg-wa-teal-dark flex items-end p-4 text-white shrink-0">
         <div className="flex items-center gap-6 mb-2">
-          <ArrowLeft className="cursor-pointer" onClick={() => setView('chats')} />
+          <button onClick={() => setView('chats')} aria-label="Geri">
+            <ArrowLeft className="cursor-pointer" />
+          </button>
           <h1 className="text-xl font-medium">Profil</h1>
         </div>
       </div>
@@ -31,13 +43,24 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
-            <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
+          <div className="relative group">
+            <div className="w-[160px] h-[160px] bg-gray-200 rounded-full flex items-center justify-center text-7xl shadow-sm">
               {currentUser?.avatar}
             </div>
-            <div className="absolute inset-0 bg-black/30 rounded-full flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
-              <Camera size={32} />
-              <span className="text-xs mt-2 uppercase text-center px-8">Profil fotoğrafını değiştir</span>
+          </div>
+
+          <div className="mt-6 px-4 w-full">
+            <p className="text-wa-teal text-sm mb-3 text-center">Avatar Seçin</p>
+            <div className="grid grid-cols-8 gap-2 bg-white p-4 rounded-xl shadow-sm">
+              {AVATARS.map(a => (
+                <button
+                  key={a}
+                  onClick={() => changeAvatar(a)}
+                  className={`text-2xl hover:scale-125 transition-transform p-1 rounded-lg ${currentUser?.avatar === a ? 'bg-wa-bg' : ''}`}
+                >
+                  {a}
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -59,9 +82,13 @@ export default function ProfileView() {
               <span className="text-[17px]">{currentUser?.name}</span>
             )}
             {isEditing ? (
-              <Check className="text-wa-gray cursor-pointer" size={20} onClick={handleSave} />
+              <button onClick={handleSave} aria-label="Kaydet">
+                <Check className="text-wa-gray cursor-pointer" size={20} />
+              </button>
             ) : (
-              <Edit2 className="text-wa-gray cursor-pointer" size={20} onClick={() => setIsEditing(true)} />
+              <button onClick={() => setIsEditing(true)} aria-label="Düzenle">
+                <Edit2 className="text-wa-gray cursor-pointer" size={20} />
+              </button>
             )}
           </div>
         </div>
@@ -70,12 +97,14 @@ export default function ProfileView() {
           Bu isim WhatsApp kişilerinize görünmez. Sadece bu uygulamadaki kullanıcılar görebilir.
         </p>
 
-        {/* Info Section */}
+        {/* Info Section desert */}
         <div className="bg-white px-8 py-4 shadow-sm">
           <label className="text-wa-teal text-sm mb-4 block">Hakkımda</label>
           <div className="flex items-center justify-between">
             <span className="text-[17px]">Müsait</span>
-            <Edit2 className="text-wa-gray cursor-pointer" size={20} />
+            <button aria-label="Hakkımda düzenle">
+              <Edit2 className="text-wa-gray cursor-pointer" size={20} />
+            </button>
           </div>
         </div>
       </div>

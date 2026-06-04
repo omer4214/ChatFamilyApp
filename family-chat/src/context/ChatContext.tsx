@@ -18,10 +18,19 @@ export type Message = {
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
+  image?: string;
   reactions?: { [emoji: string]: string[] }; // emoji -> userIds[]
 };
 
 export type ViewType = 'chats' | 'status' | 'profile';
+
+export type StatusUpdate = {
+  id: string;
+  userId: string;
+  text: string;
+  timestamp: Date;
+  color: string;
+};
 
 interface ChatContextType {
   currentUser: User | null;
@@ -30,7 +39,7 @@ interface ChatContextType {
   activeChat: User | null;
   setActiveChat: (user: User | null) => void;
   messages: Message[];
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, image?: string) => void;
   deleteMessage: (messageId: string) => void;
   reactToMessage: (messageId: string, emoji: string) => void;
   searchQuery: string;
@@ -38,6 +47,8 @@ interface ChatContextType {
   isTyping: boolean;
   view: ViewType;
   setView: (view: ViewType) => void;
+  statusUpdates: StatusUpdate[];
+  addStatusUpdate: (text: string, color: string) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -58,6 +69,7 @@ interface RawMessage {
   timestamp: string;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
+  image?: string;
   reactions?: { [emoji: string]: string[] };
 }
 
@@ -68,6 +80,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [view, setView] = useState<ViewType>('chats');
+  const [statusUpdates, setStatusUpdates] = useState<StatusUpdate[]>([]);
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -102,7 +115,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     }
   }, [messages]);
 
-  const sendMessage = (text: string) => {
+  const sendMessage = (text: string, image?: string) => {
     if (!currentUser || !activeChat) return;
 
     const newMessage: Message = {
@@ -110,6 +123,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       senderId: currentUser.id,
       receiverId: activeChat.id,
       text,
+      image,
       timestamp: new Date(),
       status: 'sent',
     };
@@ -179,6 +193,18 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addStatusUpdate = (text: string, color: string) => {
+    if (!currentUser) return;
+    const newStatus: StatusUpdate = {
+      id: Date.now().toString(),
+      userId: currentUser.id,
+      text,
+      timestamp: new Date(),
+      color,
+    };
+    setStatusUpdates((prev) => [newStatus, ...prev]);
+  };
+
   return (
     <ChatContext.Provider
       value={{
@@ -196,6 +222,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         isTyping,
         view,
         setView,
+        statusUpdates,
+        addStatusUpdate,
       }}
     >
       {children}

@@ -1,0 +1,19 @@
+
+> family-chat@0.1.0 dev
+> next dev
+
+▲ Next.js 16.2.4 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.0.2:3000
+✓ Ready in 521ms
+
+○ Compiling / ...
+ GET / 200 in 5.5s (next.js: 5.1s, application-code: 366ms)
+ GET / 200 in 145ms (next.js: 21ms, application-code: 124ms)
+ GET / 200 in 80ms (next.js: 5ms, application-code: 75ms)
+ GET / 200 in 56ms (next.js: 3ms, application-code: 53ms)
+ GET / 200 in 56ms (next.js: 4ms, application-code: 52ms)
+ GET / 200 in 46ms (next.js: 3ms, application-code: 43ms)
+ GET / 200 in 53ms (next.js: 3ms, application-code: 49ms)
+ GET / 200 in 72ms (next.js: 5ms, application-code: 67ms)
+[?25h

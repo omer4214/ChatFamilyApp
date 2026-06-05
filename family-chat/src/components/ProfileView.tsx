@@ -4,9 +4,12 @@ import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
 import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
 
+const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '👶', '🐱', '🐶', '🐻', '🐼'];
+
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
+  const [isChoosingAvatar, setIsChoosingAvatar] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
 
   const handleSave = () => {
@@ -18,8 +21,38 @@ export default function ProfileView() {
     setIsEditing(false);
   };
 
+  const handleAvatarSelect = (avatar: string) => {
+    if (currentUser) {
+      const updatedUser = { ...currentUser, avatar };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+    }
+    setIsChoosingAvatar(false);
+  };
+
   return (
-    <div className="flex flex-col h-full bg-wa-bg/30">
+    <div className="flex flex-col h-full bg-wa-bg/30 relative">
+      {isChoosingAvatar && (
+        <div className="absolute inset-0 z-30 bg-white flex flex-col">
+          <div className="h-[108px] bg-wa-teal-dark flex items-end p-4 text-white shrink-0">
+            <div className="flex items-center gap-6 mb-2">
+              <ArrowLeft className="cursor-pointer" onClick={() => setIsChoosingAvatar(false)} />
+              <h1 className="text-xl font-medium">Profil fotoğrafı seç</h1>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4 p-8 overflow-y-auto">
+            {AVATARS.map(avatar => (
+              <div
+                key={avatar}
+                className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center text-4xl cursor-pointer hover:bg-gray-200 transition-colors shadow-sm"
+                onClick={() => handleAvatarSelect(avatar)}
+              >
+                {avatar}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {/* Header */}
       <div className="h-[108px] bg-wa-teal-dark flex items-end p-4 text-white shrink-0">
         <div className="flex items-center gap-6 mb-2">
@@ -31,7 +64,7 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
+          <div className="relative group cursor-pointer" onClick={() => setIsChoosingAvatar(true)}>
             <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
               {currentUser?.avatar}
             </div>

@@ -15,6 +15,7 @@ export type Message = {
   senderId: string;
   receiverId: string;
   text: string;
+  image?: string;
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
@@ -23,6 +24,13 @@ export type Message = {
 
 export type ViewType = 'chats' | 'status' | 'profile';
 
+export type StatusUpdate = {
+  id: string;
+  userId: string;
+  text: string;
+  timestamp: Date;
+};
+
 interface ChatContextType {
   currentUser: User | null;
   setCurrentUser: (user: User | null) => void;
@@ -30,7 +38,7 @@ interface ChatContextType {
   activeChat: User | null;
   setActiveChat: (user: User | null) => void;
   messages: Message[];
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, image?: string) => void;
   deleteMessage: (messageId: string) => void;
   reactToMessage: (messageId: string, emoji: string) => void;
   searchQuery: string;
@@ -38,6 +46,10 @@ interface ChatContextType {
   isTyping: boolean;
   view: ViewType;
   setView: (view: ViewType) => void;
+  statusUpdates: StatusUpdate[];
+  addStatusUpdate: (text: string) => void;
+  callType: 'voice' | 'video' | null;
+  setCallType: (type: 'voice' | 'video' | null) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -55,6 +67,7 @@ interface RawMessage {
   senderId: string;
   receiverId: string;
   text: string;
+  image?: string;
   timestamp: string;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
@@ -68,6 +81,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [view, setView] = useState<ViewType>('chats');
+  const [statusUpdates, setStatusUpdates] = useState<StatusUpdate[]>([]);
+  const [callType, setCallType] = useState<'voice' | 'video' | null>(null);
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -92,6 +107,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           console.error('Failed to parse messages', e);
         }
       }
+
+      const savedStatus = localStorage.getItem('family_chat_status');
+      if (savedStatus) {
+        try {
+          const parsed: { id: string; userId: string; text: string; timestamp: string }[] = JSON.parse(savedStatus);
+          const statusWithDates = parsed.map((s) => ({ ...s, timestamp: new Date(s.timestamp) }));
+          setTimeout(() => setStatusUpdates(statusWithDates), 0);
+        } catch (e) {
+          console.error('Failed to parse status', e);
+        }
+      }
     }
   }, []);
 
@@ -102,7 +128,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     }
   }, [messages]);
 
-  const sendMessage = (text: string) => {
+  // Save status to localStorage
+  useEffect(() => {
+    if (statusUpdates.length > 0) {
+      localStorage.setItem('family_chat_status', JSON.stringify(statusUpdates));
+    }
+  }, [statusUpdates]);
+
+  const sendMessage = (text: string, image?: string) => {
     if (!currentUser || !activeChat) return;
 
     const newMessage: Message = {
@@ -110,6 +143,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       senderId: currentUser.id,
       receiverId: activeChat.id,
       text,
+      image,
       timestamp: new Date(),
       status: 'sent',
     };
@@ -179,6 +213,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addStatusUpdate = (text: string) => {
+    if (!currentUser) return;
+    const newStatus: StatusUpdate = {
+      id: Date.now().toString(),
+      userId: currentUser.id,
+      text,
+      timestamp: new Date(),
+    };
+    setStatusUpdates(prev => [newStatus, ...prev]);
+  };
+
   return (
     <ChatContext.Provider
       value={{
@@ -196,6 +241,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         isTyping,
         view,
         setView,
+        statusUpdates,
+        addStatusUpdate,
+        callType,
+        setCallType,
       }}
     >
       {children}

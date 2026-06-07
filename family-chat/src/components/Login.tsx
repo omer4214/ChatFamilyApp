@@ -3,8 +3,11 @@
 import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
 
+const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '🧔', '👱‍♀️', '👱‍♂️', '🐱', '🐶', '🦊', '🦁', '🐸', '🐨'];
+
 export default function Login() {
   const [username, setUsername] = useState('');
+  const [avatar, setAvatar] = useState(AVATARS[0]);
   const { setCurrentUser } = useChat();
 
   const handleLogin = (e: React.FormEvent) => {
@@ -14,7 +17,7 @@ export default function Login() {
     const user = {
       id: 'me',
       name: username,
-      avatar: '👤',
+      avatar: avatar,
       online: true,
     };
 
@@ -35,6 +38,24 @@ export default function Login() {
         </div>
 
         <form onSubmit={handleLogin} className="space-y-6">
+          <div className="flex flex-col items-center gap-4 mb-4">
+            <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center text-5xl shadow-inner">
+              {avatar}
+            </div>
+            <div className="grid grid-cols-8 gap-1">
+              {AVATARS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={() => setAvatar(emoji)}
+                  className={`w-8 h-8 flex items-center justify-center rounded-full hover:bg-wa-bg transition-colors ${avatar === emoji ? 'bg-wa-bg ring-2 ring-wa-teal' : ''}`}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div>
             <label className="block text-sm font-medium text-wa-teal mb-1">İsminiz</label>
             <input

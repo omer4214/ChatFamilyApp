@@ -15,10 +15,19 @@ export type Message = {
   senderId: string;
   receiverId: string;
   text: string;
+  image?: string; // base64 image data
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
   reactions?: { [emoji: string]: string[] }; // emoji -> userIds[]
+};
+
+export type Status = {
+  id: string;
+  userId: string;
+  text: string;
+  bgColor: string;
+  timestamp: Date;
 };
 
 export type ViewType = 'chats' | 'status' | 'profile';
@@ -30,7 +39,7 @@ interface ChatContextType {
   activeChat: User | null;
   setActiveChat: (user: User | null) => void;
   messages: Message[];
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, image?: string) => void;
   deleteMessage: (messageId: string) => void;
   reactToMessage: (messageId: string, emoji: string) => void;
   searchQuery: string;
@@ -38,6 +47,8 @@ interface ChatContextType {
   isTyping: boolean;
   view: ViewType;
   setView: (view: ViewType) => void;
+  statuses: Status[];
+  addStatus: (text: string, bgColor: string) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -65,6 +76,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeChat, setActiveChat] = useState<User | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [statuses, setStatuses] = useState<Status[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [view, setView] = useState<ViewType>('chats');
@@ -92,6 +104,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           console.error('Failed to parse messages', e);
         }
       }
+
+      const savedStatus = localStorage.getItem('family_chat_status');
+      if (savedStatus) {
+        try {
+          const parsed = JSON.parse(savedStatus);
+          const statusWithDates = parsed.map((s: { timestamp: string }) => ({ ...s, timestamp: new Date(s.timestamp) }));
+          setTimeout(() => setStatuses(statusWithDates), 0);
+        } catch (e) {
+          console.error('Failed to parse status', e);
+        }
+      }
     }
   }, []);
 
@@ -102,7 +125,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     }
   }, [messages]);
 
-  const sendMessage = (text: string) => {
+  // Save statuses to localStorage
+  useEffect(() => {
+    if (statuses.length > 0) {
+      localStorage.setItem('family_chat_status', JSON.stringify(statuses));
+    }
+  }, [statuses]);
+
+  const sendMessage = (text: string, image?: string) => {
     if (!currentUser || !activeChat) return;
 
     const newMessage: Message = {
@@ -110,6 +140,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       senderId: currentUser.id,
       receiverId: activeChat.id,
       text,
+      image,
       timestamp: new Date(),
       status: 'sent',
     };
@@ -127,7 +158,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             id: (Date.now() + 1).toString(),
             senderId: randomMember.id,
             receiverId: activeChat.id,
-            text: `Harika!`,
+            text: image ? 'Bu fotoğraf çok güzelmiş!' : `Harika!`,
             timestamp: new Date(),
             status: 'read',
           };
@@ -143,7 +174,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             id: (Date.now() + 1).toString(),
             senderId: activeChat.id,
             receiverId: currentUser.id,
-            text: `Tamamdır canım, öpüyorum.`,
+            text: image ? 'Harika görünüyor!' : `Tamamdır canım, öpüyorum.`,
             timestamp: new Date(),
             status: 'read',
           };
@@ -179,6 +210,18 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addStatus = (text: string, bgColor: string) => {
+    if (!currentUser) return;
+    const newStatus: Status = {
+      id: Date.now().toString(),
+      userId: currentUser.id,
+      text,
+      bgColor,
+      timestamp: new Date(),
+    };
+    setStatuses((prev) => [newStatus, ...prev]);
+  };
+
   return (
     <ChatContext.Provider
       value={{
@@ -196,6 +239,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         isTyping,
         view,
         setView,
+        statuses,
+        addStatus,
       }}
     >
       {children}

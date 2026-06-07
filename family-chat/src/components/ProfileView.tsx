@@ -4,10 +4,13 @@ import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
 import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
 
+const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '🧔', '👱‍♀️', '👱‍♂️', '🐱', '🐶', '🦊', '🦁', '🐸', '🐨'];
+
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
   const handleSave = () => {
     if (currentUser) {
@@ -16,6 +19,15 @@ export default function ProfileView() {
       localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
     }
     setIsEditing(false);
+  };
+
+  const handleAvatarSelect = (avatar: string) => {
+    if (currentUser) {
+      const updatedUser = { ...currentUser, avatar };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+    }
+    setShowAvatarPicker(false);
   };
 
   return (
@@ -31,8 +43,8 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
-            <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
+          <div className="relative group cursor-pointer" onClick={() => setShowAvatarPicker(!showAvatarPicker)}>
+            <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm overflow-hidden">
               {currentUser?.avatar}
             </div>
             <div className="absolute inset-0 bg-black/30 rounded-full flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
@@ -40,6 +52,20 @@ export default function ProfileView() {
               <span className="text-xs mt-2 uppercase text-center px-8">Profil fotoğrafını değiştir</span>
             </div>
           </div>
+
+          {showAvatarPicker && (
+            <div className="mt-4 bg-white p-4 rounded-xl shadow-lg border border-wa-border grid grid-cols-4 gap-2 animate-in fade-in zoom-in duration-200">
+              {AVATARS.map((emoji) => (
+                <button
+                  key={emoji}
+                  onClick={() => handleAvatarSelect(emoji)}
+                  className={`w-12 h-12 flex items-center justify-center text-2xl rounded-full hover:bg-wa-bg transition-colors ${currentUser?.avatar === emoji ? 'bg-wa-bg' : ''}`}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Name Section */}

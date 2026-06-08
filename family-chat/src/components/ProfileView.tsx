@@ -4,10 +4,13 @@ import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
 import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
 
+const EMOJI_AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '🦁', '🐱', '🐼', '🦊', '🐨', '🤖', '👻', '⭐', '🔥'];
+
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
+  const [showAvatarGrid, setShowAvatarGrid] = useState(false);
 
   const handleSave = () => {
     if (currentUser) {
@@ -16,6 +19,15 @@ export default function ProfileView() {
       localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
     }
     setIsEditing(false);
+  };
+
+  const updateAvatar = (avatar: string) => {
+    if (currentUser) {
+      const updatedUser = { ...currentUser, avatar };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+    }
+    setShowAvatarGrid(false);
   };
 
   return (
@@ -31,7 +43,7 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
+          <div className="relative group cursor-pointer" onClick={() => setShowAvatarGrid(!showAvatarGrid)}>
             <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
               {currentUser?.avatar}
             </div>
@@ -40,6 +52,20 @@ export default function ProfileView() {
               <span className="text-xs mt-2 uppercase text-center px-8">Profil fotoğrafını değiştir</span>
             </div>
           </div>
+
+          {showAvatarGrid && (
+            <div className="mt-4 bg-white p-4 rounded-xl shadow-lg grid grid-cols-4 gap-4 max-w-[280px] z-30">
+               {EMOJI_AVATARS.map(emoji => (
+                 <button
+                  key={emoji}
+                  onClick={() => updateAvatar(emoji)}
+                  className="text-3xl hover:bg-wa-bg p-2 rounded-lg transition-colors"
+                 >
+                   {emoji}
+                 </button>
+               ))}
+            </div>
+          )}
         </div>
 
         {/* Name Section */}

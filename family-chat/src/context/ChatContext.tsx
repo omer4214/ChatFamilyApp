@@ -18,10 +18,20 @@ export type Message = {
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
+  image?: string; // base64 image
   reactions?: { [emoji: string]: string[] }; // emoji -> userIds[]
 };
 
+export type StatusUpdate = {
+  id: string;
+  userId: string;
+  text: string;
+  bgColor: string;
+  timestamp: Date;
+};
+
 export type ViewType = 'chats' | 'status' | 'profile';
+export type CallType = 'voice' | 'video' | null;
 
 interface ChatContextType {
   currentUser: User | null;
@@ -30,7 +40,7 @@ interface ChatContextType {
   activeChat: User | null;
   setActiveChat: (user: User | null) => void;
   messages: Message[];
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, image?: string) => void;
   deleteMessage: (messageId: string) => void;
   reactToMessage: (messageId: string, emoji: string) => void;
   searchQuery: string;
@@ -38,6 +48,10 @@ interface ChatContextType {
   isTyping: boolean;
   view: ViewType;
   setView: (view: ViewType) => void;
+  callType: CallType;
+  setCallType: (type: CallType) => void;
+  statusUpdates: StatusUpdate[];
+  addStatusUpdate: (text: string, bgColor: string) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -58,7 +72,16 @@ interface RawMessage {
   timestamp: string;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
+  image?: string;
   reactions?: { [emoji: string]: string[] };
+}
+
+interface RawStatus {
+  id: string;
+  userId: string;
+  text: string;
+  bgColor: string;
+  timestamp: string;
 }
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
@@ -68,6 +91,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [view, setView] = useState<ViewType>('chats');
+  const [callType, setCallType] = useState<CallType>(null);
+  const [statusUpdates, setStatusUpdates] = useState<StatusUpdate[]>([]);
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -92,6 +117,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           console.error('Failed to parse messages', e);
         }
       }
+
+      const savedStatus = localStorage.getItem('family_chat_status');
+      if (savedStatus) {
+        try {
+          const parsed: RawStatus[] = JSON.parse(savedStatus);
+          const statusWithDates = parsed.map((s) => ({ ...s, timestamp: new Date(s.timestamp) }));
+          setTimeout(() => setStatusUpdates(statusWithDates), 0);
+        } catch (e) {
+          console.error('Failed to parse status', e);
+        }
+      }
     }
   }, []);
 
@@ -102,7 +138,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     }
   }, [messages]);
 
-  const sendMessage = (text: string) => {
+  // Save status to localStorage
+  useEffect(() => {
+    if (statusUpdates.length > 0) {
+      localStorage.setItem('family_chat_status', JSON.stringify(statusUpdates));
+    }
+  }, [statusUpdates]);
+
+  const sendMessage = (text: string, image?: string) => {
     if (!currentUser || !activeChat) return;
 
     const newMessage: Message = {
@@ -110,6 +153,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       senderId: currentUser.id,
       receiverId: activeChat.id,
       text,
+      image,
       timestamp: new Date(),
       status: 'sent',
     };
@@ -127,7 +171,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             id: (Date.now() + 1).toString(),
             senderId: randomMember.id,
             receiverId: activeChat.id,
-            text: `Harika!`,
+            text: image ? `Harika bir fotoğraf! 🤩` : `Harika!`,
             timestamp: new Date(),
             status: 'read',
           };
@@ -143,7 +187,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             id: (Date.now() + 1).toString(),
             senderId: activeChat.id,
             receiverId: currentUser.id,
-            text: `Tamamdır canım, öpüyorum.`,
+            text: image ? `Çok güzel çıkmışız! ❤️` : `Tamamdır canım, öpüyorum.`,
             timestamp: new Date(),
             status: 'read',
           };
@@ -155,7 +199,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const deleteMessage = (messageId: string) => {
     setMessages((prev) =>
-      prev.map((m) => (m.id === messageId ? { ...m, deleted: true, text: 'Bu mesaj silindi' } : m))
+      prev.map((m) => (m.id === messageId ? { ...m, deleted: true, text: 'Bu mesaj silindi', image: undefined } : m))
     );
   };
 
@@ -179,6 +223,18 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addStatusUpdate = (text: string, bgColor: string) => {
+    if (!currentUser) return;
+    const newStatus: StatusUpdate = {
+      id: Date.now().toString(),
+      userId: currentUser.id,
+      text,
+      bgColor,
+      timestamp: new Date(),
+    };
+    setStatusUpdates((prev) => [newStatus, ...prev]);
+  };
+
   return (
     <ChatContext.Provider
       value={{
@@ -196,6 +252,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         isTyping,
         view,
         setView,
+        callType,
+        setCallType,
+        statusUpdates,
+        addStatusUpdate,
       }}
     >
       {children}

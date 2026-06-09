@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Search, MoreVertical, MessageSquare, Filter, CircleDashed } from 'lucide-react';
+import { Search, MoreVertical, MessageSquare, Filter, CircleDashed, Users } from 'lucide-react';
 import { useChat } from '@/context/ChatContext';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
@@ -25,36 +25,36 @@ export default function Sidebar() {
     user.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  if (view === 'status') {
-    return (
-      <div className="w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20">
-        <StatusView />
-      </div>
-    );
-  }
-
-  if (view === 'profile') {
-    return (
-      <div className="w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20">
-        <ProfileView />
-      </div>
-    );
-  }
 
   return (
     <div className={`w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white ${activeChat ? 'hidden md:flex' : 'flex'}`}>
+      {view === 'status' && (
+        <div className="absolute inset-0 z-20">
+          <StatusView />
+        </div>
+      )}
+
+      {view === 'profile' && (
+        <div className="absolute inset-0 z-20">
+          <ProfileView />
+        </div>
+      )}
       {/* Header */}
       <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 shrink-0">
         <div
-          className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-xl cursor-pointer"
+          className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-xl cursor-pointer overflow-hidden border border-gray-300"
           onClick={() => setView('profile')}
         >
           {currentUser?.avatar || '👤'}
         </div>
-        <div className="flex gap-6 text-wa-gray items-center">
-          <CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} title="Durum" />
-          <MessageSquare size={20} className="cursor-pointer" title="Yeni Sohbet" />
-          <MoreVertical size={20} className="cursor-pointer" />
+        <div className="flex gap-4 md:gap-6 text-wa-gray items-center">
+          <span title="Durum">
+            <CircleDashed size={20} className="cursor-pointer hover:text-wa-teal" onClick={() => setView('status')} />
+          </span>
+          <span title="Yeni Sohbet">
+            <MessageSquare size={20} className="cursor-pointer hover:text-wa-teal" />
+          </span>
+          <MoreVertical size={20} className="cursor-pointer hover:text-wa-teal" />
         </div>
       </div>
 
@@ -92,7 +92,7 @@ export default function Sidebar() {
               <div className="w-12 h-12 bg-gray-200 rounded-full shrink-0 flex items-center justify-center text-2xl">
                 {user.avatar}
               </div>
-              <div className="ml-4 flex-1 overflow-hidden">
+              <div className="ml-4 flex-1 overflow-hidden text-left">
                 <div className="flex justify-between items-baseline">
                   <span className="font-medium truncate">{user.name}</span>
                   {lastMessage && (
@@ -110,7 +110,7 @@ export default function Sidebar() {
                         </span>
                       )}
                       <span className={lastMessage.deleted ? 'italic text-wa-gray/60' : ''}>
-                        {lastMessage.text}
+                        {lastMessage.text || (lastMessage.image ? '📷 Fotoğraf' : '')}
                       </span>
                     </>
                   ) : (
@@ -121,6 +121,31 @@ export default function Sidebar() {
             </div>
           );
         })}
+      </div>
+
+      {/* Bottom Navigation Tray (Mobile) */}
+      <div className="md:hidden h-[60px] border-t border-wa-border flex items-center justify-around bg-white shrink-0">
+        <button
+          onClick={() => setView('chats')}
+          className={`flex flex-col items-center gap-1 ${view === 'chats' ? 'text-wa-teal' : 'text-wa-gray'}`}
+        >
+          <MessageSquare size={24} />
+          <span className="text-[10px] font-medium">Sohbetler</span>
+        </button>
+        <button
+          onClick={() => setView('status')}
+          className={`flex flex-col items-center gap-1 ${view === 'status' ? 'text-wa-teal' : 'text-wa-gray'}`}
+        >
+          <CircleDashed size={24} />
+          <span className="text-[10px] font-medium">Durum</span>
+        </button>
+        <button
+          onClick={() => setView('profile')}
+          className={`flex flex-col items-center gap-1 ${view === 'profile' ? 'text-wa-teal' : 'text-wa-gray'}`}
+        >
+          <Users size={24} />
+          <span className="text-[10px] font-medium">Profil</span>
+        </button>
       </div>
     </div>
   );

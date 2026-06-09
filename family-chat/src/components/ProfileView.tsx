@@ -4,10 +4,13 @@ import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
 import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
 
+const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '🧔', '👱‍♀️', '👱‍♂️', '👩‍🦰', '👨‍🦱', '🐱', '🐶', '🦊', '🦁', '🐸', '🐨'];
+
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
   const handleSave = () => {
     if (currentUser) {
@@ -16,6 +19,15 @@ export default function ProfileView() {
       localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
     }
     setIsEditing(false);
+  };
+
+  const selectAvatar = (avatar: string) => {
+    if (currentUser) {
+      const updatedUser = { ...currentUser, avatar };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+    }
+    setShowAvatarPicker(false);
   };
 
   return (
@@ -31,7 +43,7 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
+          <div className="relative group cursor-pointer" onClick={() => setShowAvatarPicker(!showAvatarPicker)}>
             <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
               {currentUser?.avatar}
             </div>
@@ -40,6 +52,20 @@ export default function ProfileView() {
               <span className="text-xs mt-2 uppercase text-center px-8">Profil fotoğrafını değiştir</span>
             </div>
           </div>
+
+          {showAvatarPicker && (
+            <div className="mt-4 p-4 bg-white rounded-lg shadow-lg grid grid-cols-6 gap-2 max-w-[300px]">
+              {AVATARS.map(a => (
+                <button
+                  key={a}
+                  onClick={() => selectAvatar(a)}
+                  className="text-2xl hover:bg-wa-bg p-2 rounded transition-colors"
+                >
+                  {a}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Name Section */}

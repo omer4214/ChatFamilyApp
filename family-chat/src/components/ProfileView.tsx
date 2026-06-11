@@ -2,11 +2,14 @@
 
 import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
-import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
+import { ArrowLeft, Camera, Edit2, Check, X } from 'lucide-react';
+
+const EMOJIS = ['👤', '👨', '👩', '👧', '👦', '👶', '👵', '👴', '👱‍♂️', '👱‍♀️', '🧔', '👩‍🦰', '👩‍🦱', '👨‍🦲', '🦁', '🐱', '🐶', '🐼', '🐨', '🦊'];
 
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
+  const [isSelectingAvatar, setIsSelectingAvatar] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
 
   const handleSave = () => {
@@ -31,7 +34,7 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
+          <div className="relative group cursor-pointer" onClick={() => setIsSelectingAvatar(true)}>
             <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
               {currentUser?.avatar}
             </div>
@@ -41,6 +44,36 @@ export default function ProfileView() {
             </div>
           </div>
         </div>
+
+        {/* Avatar Selector Modal */}
+        {isSelectingAvatar && (
+          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-lg w-full max-w-md overflow-hidden">
+               <div className="p-4 border-b flex justify-between items-center">
+                  <h3 className="font-medium">Profil Fotoğrafı Seç</h3>
+                  <X className="cursor-pointer" onClick={() => setIsSelectingAvatar(false)} />
+               </div>
+               <div className="p-6 grid grid-cols-5 gap-4">
+                  {EMOJIS.map(emoji => (
+                    <button
+                      key={emoji}
+                      onClick={() => {
+                        if (currentUser) {
+                          const updated = { ...currentUser, avatar: emoji };
+                          setCurrentUser(updated);
+                          localStorage.setItem('family_chat_user', JSON.stringify(updated));
+                        }
+                        setIsSelectingAvatar(false);
+                      }}
+                      className="text-4xl hover:bg-wa-bg p-2 rounded transition-colors"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+               </div>
+            </div>
+          </div>
+        )}
 
         {/* Name Section */}
         <div className="bg-white px-8 py-4 shadow-sm mb-6">

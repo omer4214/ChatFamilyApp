@@ -27,7 +27,7 @@ export default function Sidebar() {
 
   if (view === 'status') {
     return (
-      <div className="w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20">
+      <div className={`w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20 ${activeChat ? 'hidden md:flex' : 'flex'}`}>
         <StatusView />
       </div>
     );
@@ -35,7 +35,7 @@ export default function Sidebar() {
 
   if (view === 'profile') {
     return (
-      <div className="w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20">
+      <div className={`w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20 ${activeChat ? 'hidden md:flex' : 'flex'}`}>
         <ProfileView />
       </div>
     );
@@ -52,8 +52,8 @@ export default function Sidebar() {
           {currentUser?.avatar || '👤'}
         </div>
         <div className="flex gap-6 text-wa-gray items-center">
-          <CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} title="Durum" />
-          <MessageSquare size={20} className="cursor-pointer" title="Yeni Sohbet" />
+          <span title="Durum"><CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} /></span>
+          <span title="Yeni Sohbet"><MessageSquare size={20} className="cursor-pointer" /></span>
           <MoreVertical size={20} className="cursor-pointer" />
         </div>
       </div>

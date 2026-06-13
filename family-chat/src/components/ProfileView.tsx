@@ -2,11 +2,14 @@
 
 import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
-import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
+import { ArrowLeft, Camera, Edit2, Check, X } from 'lucide-react';
+
+const AVATARS = ['👤', '👨‍💻', '👩‍💻', '🐱', '🐶', '🦊', '🦁', '🐵', '🐼', '🐨', '🦋', '🌈', '🍕', '⚽', '🎨', '🚀'];
 
 export default function ProfileView() {
-  const { setView, currentUser, setCurrentUser } = useChat();
+  const { setView, currentUser, setCurrentUser, setActiveChat } = useChat();
   const [isEditing, setIsEditing] = useState(false);
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
 
   const handleSave = () => {
@@ -23,7 +26,7 @@ export default function ProfileView() {
       {/* Header */}
       <div className="h-[108px] bg-wa-teal-dark flex items-end p-4 text-white shrink-0">
         <div className="flex items-center gap-6 mb-2">
-          <ArrowLeft className="cursor-pointer" onClick={() => setView('chats')} />
+          <ArrowLeft className="cursor-pointer" onClick={() => { setView('chats'); if (window.innerWidth < 768) setActiveChat(null); }} />
           <h1 className="text-xl font-medium">Profil</h1>
         </div>
       </div>
@@ -31,7 +34,7 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
+          <div className="relative group cursor-pointer" onClick={() => setShowAvatarPicker(true)}>
             <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
               {currentUser?.avatar}
             </div>
@@ -41,6 +44,36 @@ export default function ProfileView() {
             </div>
           </div>
         </div>
+
+        {/* Avatar Picker Modal */}
+        {showAvatarPicker && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-lg p-6 w-full max-w-sm">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-lg font-medium">Avatar Seçin</h2>
+                <X className="cursor-pointer text-wa-gray" onClick={() => setShowAvatarPicker(false)} />
+              </div>
+              <div className="grid grid-cols-4 gap-4">
+                {AVATARS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    onClick={() => {
+                      if (currentUser) {
+                        const updatedUser = { ...currentUser, avatar: emoji };
+                        setCurrentUser(updatedUser);
+                        localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+                      }
+                      setShowAvatarPicker(false);
+                    }}
+                    className="text-4xl hover:bg-wa-bg p-2 rounded transition-colors"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Name Section */}
         <div className="bg-white px-8 py-4 shadow-sm mb-6">

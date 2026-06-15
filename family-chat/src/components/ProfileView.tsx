@@ -2,11 +2,14 @@
 
 import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
-import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
+import { ArrowLeft, Camera, Edit2, Check, X } from 'lucide-react';
+
+const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '👱‍♂️', '👱‍♀️', '🧔', '👳‍♂️', '👳‍♀️', '🐱', '🐶', '🦊', '🦁'];
 
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
+  const [isSelectingAvatar, setIsSelectingAvatar] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
 
   const handleSave = () => {
@@ -28,10 +31,10 @@ export default function ProfileView() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto relative">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
+          <div className="relative group cursor-pointer" onClick={() => setIsSelectingAvatar(true)}>
             <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
               {currentUser?.avatar}
             </div>
@@ -41,6 +44,34 @@ export default function ProfileView() {
             </div>
           </div>
         </div>
+
+        {/* Avatar Selection Grid */}
+        {isSelectingAvatar && (
+          <div className="absolute inset-0 z-20 bg-white p-6 flex flex-col animate-in slide-in-from-bottom duration-300">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-wa-teal font-medium">Avatar Seçin</h3>
+              <X className="cursor-pointer text-wa-gray" onClick={() => setIsSelectingAvatar(false)} />
+            </div>
+            <div className="grid grid-cols-4 gap-4">
+              {AVATARS.map(avatar => (
+                <div
+                  key={avatar}
+                  className={`w-full aspect-square bg-wa-bg rounded-full flex items-center justify-center text-3xl cursor-pointer hover:bg-wa-border transition-colors ${currentUser?.avatar === avatar ? 'border-2 border-wa-teal' : ''}`}
+                  onClick={() => {
+                    if (currentUser) {
+                      const updated = { ...currentUser, avatar };
+                      setCurrentUser(updated);
+                      localStorage.setItem('family_chat_user', JSON.stringify(updated));
+                    }
+                    setIsSelectingAvatar(false);
+                  }}
+                >
+                  {avatar}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Name Section */}
         <div className="bg-white px-8 py-4 shadow-sm mb-6">

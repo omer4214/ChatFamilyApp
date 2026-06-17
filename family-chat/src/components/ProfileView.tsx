@@ -9,6 +9,8 @@ export default function ProfileView() {
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
 
+const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '🧔', '👱‍♀️', '🐱', '🐶', '🦊', '🐼', '🐨', '🦁', '🐸'];
+
   const handleSave = () => {
     if (currentUser) {
       const updatedUser = { ...currentUser, name };
@@ -18,8 +20,16 @@ export default function ProfileView() {
     setIsEditing(false);
   };
 
+  const handleAvatarSelect = (avatar: string) => {
+    if (currentUser) {
+      const updatedUser = { ...currentUser, avatar };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+    }
+  };
+
   return (
-    <div className="flex flex-col h-full bg-wa-bg/30">
+    <div className="flex flex-col h-full bg-wa-bg/30 relative">
       {/* Header */}
       <div className="h-[108px] bg-wa-teal-dark flex items-end p-4 text-white shrink-0">
         <div className="flex items-center gap-6 mb-2">
@@ -39,6 +49,18 @@ export default function ProfileView() {
               <Camera size={32} />
               <span className="text-xs mt-2 uppercase text-center px-8">Profil fotoğrafını değiştir</span>
             </div>
+          </div>
+
+          <div className="mt-6 px-8 grid grid-cols-4 gap-4 max-w-[300px]">
+            {AVATARS.map(avatar => (
+              <button
+                key={avatar}
+                onClick={() => handleAvatarSelect(avatar)}
+                className={`w-12 h-12 bg-white rounded-full flex items-center justify-center text-2xl shadow-sm hover:scale-110 transition-transform ${currentUser?.avatar === avatar ? 'ring-2 ring-wa-teal' : ''}`}
+              >
+                {avatar}
+              </button>
+            ))}
           </div>
         </div>
 

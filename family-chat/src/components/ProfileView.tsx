@@ -2,12 +2,15 @@
 
 import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
-import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
+import { ArrowLeft, Camera, Edit2, Check, X } from 'lucide-react';
+
+const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '👶', '🐱', '🐶', '🦄', '🦁', '😎', '🤓', '😇', '🤠'];
 
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
   const handleSave = () => {
     if (currentUser) {
@@ -18,8 +21,17 @@ export default function ProfileView() {
     setIsEditing(false);
   };
 
+  const handleAvatarSelect = (avatar: string) => {
+    if (currentUser) {
+      const updatedUser = { ...currentUser, avatar };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+    }
+    setShowAvatarPicker(false);
+  };
+
   return (
-    <div className="flex flex-col h-full bg-wa-bg/30">
+    <div className="flex flex-col h-full bg-wa-bg/30 relative">
       {/* Header */}
       <div className="h-[108px] bg-wa-teal-dark flex items-end p-4 text-white shrink-0">
         <div className="flex items-center gap-6 mb-2">
@@ -31,8 +43,8 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
-            <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
+          <div className="relative group cursor-pointer" onClick={() => setShowAvatarPicker(true)}>
+            <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm overflow-hidden">
               {currentUser?.avatar}
             </div>
             <div className="absolute inset-0 bg-black/30 rounded-full flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
@@ -79,6 +91,29 @@ export default function ProfileView() {
           </div>
         </div>
       </div>
+
+      {/* Avatar Picker Modal */}
+      {showAvatarPicker && (
+        <div className="absolute inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg p-6 w-full max-w-[300px] shadow-2xl">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-bold">Bir avatar seçin</h3>
+              <X className="cursor-pointer text-wa-gray" onClick={() => setShowAvatarPicker(false)} />
+            </div>
+            <div className="grid grid-cols-4 gap-4">
+              {AVATARS.map(avatar => (
+                <button
+                  key={avatar}
+                  onClick={() => handleAvatarSelect(avatar)}
+                  className="text-3xl hover:scale-125 transition-transform p-2 bg-wa-bg rounded-lg"
+                >
+                  {avatar}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

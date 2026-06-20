@@ -52,9 +52,25 @@ export default function Sidebar() {
           {currentUser?.avatar || '👤'}
         </div>
         <div className="flex gap-6 text-wa-gray items-center">
-          <CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} title="Durum" />
-          <MessageSquare size={20} className="cursor-pointer" title="Yeni Sohbet" />
-          <MoreVertical size={20} className="cursor-pointer" />
+          <button
+            onClick={() => setView('status')}
+            className="p-2 hover:bg-black/5 rounded-full transition-colors"
+            title="Durum"
+          >
+            <CircleDashed size={20} className="cursor-pointer text-wa-gray" />
+          </button>
+          <button
+            className="p-2 hover:bg-black/5 rounded-full transition-colors"
+            title="Yeni Sohbet"
+          >
+            <MessageSquare size={20} className="cursor-pointer text-wa-gray" />
+          </button>
+          <button
+            className="p-2 hover:bg-black/5 rounded-full transition-colors"
+            title="Seçenekler"
+          >
+            <MoreVertical size={20} className="cursor-pointer text-wa-gray" />
+          </button>
         </div>
       </div>
 

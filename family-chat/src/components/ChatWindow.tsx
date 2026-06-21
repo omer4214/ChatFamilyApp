@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { MoreVertical, Search, Phone, Video, ArrowLeft, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { MoreVertical, Search, Phone, Video, ArrowLeft, Trash2, X, Mic, MicOff, VideoOff, PhoneOff } from 'lucide-react';
 import { useChat, Message } from '@/context/ChatContext';
 import MessageInput from './MessageInput';
 import { format, isToday, isYesterday } from 'date-fns';
@@ -13,6 +13,9 @@ export default function ChatWindow() {
   const { activeChat, setActiveChat, messages, currentUser, isTyping, deleteMessage, reactToMessage, users } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [chatSearchQuery, setChatSearchQuery] = useState('');
+  const [callType, setCallType] = useState<'voice' | 'video' | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -21,6 +24,21 @@ export default function ChatWindow() {
   useEffect(() => {
     scrollToBottom();
   }, [messages, isTyping]);
+
+  const chatMessages = useMemo(() => {
+    const filtered = messages.filter(
+      (m) =>
+        activeChat?.isGroup
+          ? m.receiverId === activeChat.id
+          : (m.senderId === currentUser?.id && m.receiverId === activeChat?.id) ||
+            (m.senderId === activeChat?.id && m.receiverId === currentUser?.id)
+    );
+
+    if (chatSearchQuery) {
+      return filtered.filter(m => m.text.toLowerCase().includes(chatSearchQuery.toLowerCase()));
+    }
+    return filtered;
+  }, [messages, activeChat, currentUser, chatSearchQuery]);
 
   if (!activeChat) {
     return (
@@ -35,14 +53,6 @@ export default function ChatWindow() {
       </div>
     );
   }
-
-  const chatMessages = messages.filter(
-    (m) =>
-      activeChat.isGroup
-        ? m.receiverId === activeChat.id
-        : (m.senderId === currentUser?.id && m.receiverId === activeChat.id) ||
-          (m.senderId === activeChat.id && m.receiverId === currentUser?.id)
-  );
 
   const formatMessageDate = (date: Date) => {
     if (isToday(date)) return 'BUGÜN';
@@ -86,11 +96,34 @@ export default function ChatWindow() {
           </div>
         </div>
         <div className="flex gap-6 text-wa-gray items-center">
-          <Video size={20} className="hidden sm:block cursor-pointer" />
-          <Phone size={20} className="hidden sm:block cursor-pointer" />
+          <button title="Video Call" onClick={() => setCallType('video')} className="hidden sm:block">
+            <Video size={20} className="cursor-pointer" />
+          </button>
+          <button title="Voice Call" onClick={() => setCallType('voice')} className="hidden sm:block">
+            <Phone size={20} className="cursor-pointer" />
+          </button>
           <div className="hidden sm:block w-[1px] h-5 bg-wa-border mx-1 my-auto"></div>
-          <Search size={20} className="cursor-pointer" />
-          <MoreVertical size={20} className="cursor-pointer" />
+          {isSearching ? (
+            <div className="flex items-center bg-white rounded-md px-2 py-1">
+              <input
+                autoFocus
+                className="outline-none text-sm w-32"
+                placeholder="Mesaj ara..."
+                value={chatSearchQuery}
+                onChange={(e) => setChatSearchQuery(e.target.value)}
+              />
+              <button onClick={() => { setIsSearching(false); setChatSearchQuery(''); }}>
+                <X size={16} className="cursor-pointer" />
+              </button>
+            </div>
+          ) : (
+            <button title="Search" onClick={() => setIsSearching(true)}>
+              <Search size={20} className="cursor-pointer" />
+            </button>
+          )}
+          <button title="More options">
+            <MoreVertical size={20} className="cursor-pointer" />
+          </button>
         </div>
       </div>
 
@@ -123,6 +156,12 @@ export default function ChatWindow() {
                     {!isMe && activeChat.isGroup && (
                       <div className="text-[13px] font-medium text-wa-teal mb-0.5 px-1">
                         {sender?.name}
+                      </div>
+                    )}
+
+                    {msg.image && (
+                      <div className="mb-1">
+                        <img src={msg.image} alt="Sent" className="rounded-md max-w-full max-h-[300px] object-contain" />
                       </div>
                     )}
 
@@ -209,6 +248,45 @@ export default function ChatWindow() {
 
       {/* Message Input */}
       <MessageInput />
+
+      {/* Call Overlay */}
+      {callType && (
+        <div className="absolute inset-0 z-50 bg-[#075e54] text-white flex flex-col items-center justify-between py-20 animate-in fade-in duration-300">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-32 h-32 bg-white/20 rounded-full flex items-center justify-center text-6xl">
+              {activeChat.avatar}
+            </div>
+            <h2 className="text-3xl font-medium">{activeChat.name}</h2>
+            <p className="text-white/70 uppercase tracking-widest text-sm">
+              {callType === 'video' ? 'Görüntülü Arama' : 'Sesli Arama'}
+            </p>
+          </div>
+
+          <div className="flex gap-10">
+            <div className="flex flex-col items-center gap-2">
+              <div className="w-14 h-14 bg-white/10 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/20">
+                <MicOff />
+              </div>
+              <span className="text-xs">Sessiz</span>
+            </div>
+             <div className="flex flex-col items-center gap-2">
+              <div
+                onClick={() => setCallType(null)}
+                className="w-14 h-14 bg-red-500 rounded-full flex items-center justify-center cursor-pointer hover:bg-red-600 shadow-xl"
+              >
+                <PhoneOff />
+              </div>
+              <span className="text-xs">Kapat</span>
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              <div className="w-14 h-14 bg-white/10 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/20">
+                {callType === 'video' ? <VideoOff /> : <Mic />}
+              </div>
+              <span className="text-xs">{callType === 'video' ? 'Kamera Kapat' : 'Hoparlör'}</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

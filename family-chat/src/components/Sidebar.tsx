@@ -52,8 +52,12 @@ export default function Sidebar() {
           {currentUser?.avatar || '👤'}
         </div>
         <div className="flex gap-6 text-wa-gray items-center">
-          <CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} title="Durum" />
-          <MessageSquare size={20} className="cursor-pointer" title="Yeni Sohbet" />
+          <button onClick={() => setView('status')} className="cursor-pointer" title="Durum">
+            <CircleDashed size={20} />
+          </button>
+          <button className="cursor-pointer" title="Yeni Sohbet">
+            <MessageSquare size={20} />
+          </button>
           <MoreVertical size={20} className="cursor-pointer" />
         </div>
       </div>

@@ -13,6 +13,9 @@ export default function ChatWindow() {
   const { activeChat, setActiveChat, messages, currentUser, isTyping, deleteMessage, reactToMessage, users } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [showSearch, setShowSearch] = useState(false);
+  const [chatSearchQuery, setChatSearchQuery] = useState('');
+  const [callType, setCallType] = useState<'voice' | 'video' | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -36,13 +39,15 @@ export default function ChatWindow() {
     );
   }
 
-  const chatMessages = messages.filter(
-    (m) =>
-      activeChat.isGroup
-        ? m.receiverId === activeChat.id
-        : (m.senderId === currentUser?.id && m.receiverId === activeChat.id) ||
-          (m.senderId === activeChat.id && m.receiverId === currentUser?.id)
-  );
+  const chatMessages = messages
+    .filter(
+      (m) =>
+        activeChat.isGroup
+          ? m.receiverId === activeChat.id
+          : (m.senderId === currentUser?.id && m.receiverId === activeChat.id) ||
+            (m.senderId === activeChat.id && m.receiverId === currentUser?.id)
+    )
+    .filter((m) => m.text.toLowerCase().includes(chatSearchQuery.toLowerCase()));
 
   const formatMessageDate = (date: Date) => {
     if (isToday(date)) return 'BUGÜN';
@@ -86,13 +91,40 @@ export default function ChatWindow() {
           </div>
         </div>
         <div className="flex gap-6 text-wa-gray items-center">
-          <Video size={20} className="hidden sm:block cursor-pointer" />
-          <Phone size={20} className="hidden sm:block cursor-pointer" />
+          <Video size={20} className="hidden sm:block cursor-pointer" onClick={() => setCallType('video')} />
+          <Phone size={20} className="hidden sm:block cursor-pointer" onClick={() => setCallType('voice')} />
           <div className="hidden sm:block w-[1px] h-5 bg-wa-border mx-1 my-auto"></div>
-          <Search size={20} className="cursor-pointer" />
+          <Search
+            size={20}
+            className={`cursor-pointer ${showSearch ? 'text-wa-teal' : ''}`}
+            onClick={() => {
+              setShowSearch(!showSearch);
+              setChatSearchQuery('');
+            }}
+          />
           <MoreVertical size={20} className="cursor-pointer" />
         </div>
       </div>
+
+      {/* Chat Search Bar */}
+      {showSearch && (
+        <div className="bg-white p-2 border-b border-wa-border/30 z-10 flex items-center gap-2">
+          <div className="bg-wa-bg flex-1 flex items-center px-3 py-1.5 rounded-lg">
+            <Search size={18} className="text-wa-gray mr-4" />
+            <input
+              type="text"
+              placeholder="Mesajlarda ara"
+              className="bg-transparent outline-none text-sm w-full"
+              value={chatSearchQuery}
+              onChange={(e) => setChatSearchQuery(e.target.value)}
+              autoFocus
+            />
+          </div>
+          <button onClick={() => setShowSearch(false)} className="text-wa-teal text-sm font-medium px-2">
+            İptal
+          </button>
+        </div>
+      )}
 
       {/* Messages area */}
       <div className="flex-1 overflow-y-auto p-4 md:px-16 z-10" onClick={() => setActiveMenu(null)}>
@@ -126,7 +158,12 @@ export default function ChatWindow() {
                       </div>
                     )}
 
-                    <div className="flex items-start">
+                    <div className="flex flex-col">
+                      {msg.image && !msg.deleted && (
+                        <div className="mb-1 rounded overflow-hidden">
+                          <img src={msg.image} alt="Sent image" className="max-w-full h-auto" />
+                        </div>
+                      )}
                       <p className={`text-[14.5px] px-1 leading-relaxed whitespace-pre-wrap ${msg.deleted ? 'italic text-wa-gray/60' : ''}`}>
                         {msg.text}
                       </p>
@@ -209,6 +246,28 @@ export default function ChatWindow() {
 
       {/* Message Input */}
       <MessageInput />
+
+      {/* Mock Calling Overlay */}
+      {callType && (
+        <div className="absolute inset-0 bg-wa-teal-dark z-50 flex flex-col items-center justify-between py-20 text-white animate-in fade-in duration-300">
+           <div className="flex flex-col items-center">
+             <div className="w-24 h-24 bg-wa-border/20 rounded-full flex items-center justify-center text-5xl mb-4">
+                {activeChat.avatar}
+             </div>
+             <h2 className="text-2xl font-medium">{activeChat.name}</h2>
+             <p className="text-wa-border/70 mt-2">{callType === 'voice' ? 'SESLİ ARAMA' : 'GÖRÜNTÜLÜ ARAMA'}</p>
+           </div>
+
+           <div className="flex gap-8">
+              <button
+                onClick={() => setCallType(null)}
+                className="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors shadow-lg"
+              >
+                <Phone className="rotate-[135deg]" size={28} />
+              </button>
+           </div>
+        </div>
+      )}
     </div>
   );
 }

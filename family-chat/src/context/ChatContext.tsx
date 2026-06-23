@@ -15,10 +15,19 @@ export type Message = {
   senderId: string;
   receiverId: string;
   text: string;
+  image?: string;
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
   reactions?: { [emoji: string]: string[] }; // emoji -> userIds[]
+};
+
+export type StatusUpdate = {
+  id: string;
+  userId: string;
+  text: string;
+  backgroundColor: string;
+  timestamp: Date;
 };
 
 export type ViewType = 'chats' | 'status' | 'profile';
@@ -30,9 +39,12 @@ interface ChatContextType {
   activeChat: User | null;
   setActiveChat: (user: User | null) => void;
   messages: Message[];
-  sendMessage: (text: string) => void;
+  statuses: StatusUpdate[];
+  sendMessage: (text: string, image?: string) => void;
   deleteMessage: (messageId: string) => void;
   reactToMessage: (messageId: string, emoji: string) => void;
+  addStatus: (text: string, bgColor: string) => void;
+  deleteStatus: (statusId: string) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   isTyping: boolean;
@@ -65,6 +77,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeChat, setActiveChat] = useState<User | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [statuses, setStatuses] = useState<StatusUpdate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [view, setView] = useState<ViewType>('chats');
@@ -92,17 +105,31 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           console.error('Failed to parse messages', e);
         }
       }
+
+      const savedStatuses = localStorage.getItem('family_chat_status');
+      if (savedStatuses) {
+        try {
+          const parsed = JSON.parse(savedStatuses) as (Omit<StatusUpdate, 'timestamp'> & { timestamp: string })[];
+          const statusesWithDates = parsed.map((s) => ({ ...s, timestamp: new Date(s.timestamp) }));
+          setTimeout(() => setStatuses(statusesWithDates), 0);
+        } catch (e) {
+          console.error('Failed to parse status', e);
+        }
+      }
     }
   }, []);
 
   // Save messages to localStorage
   useEffect(() => {
-    if (messages.length > 0) {
-      localStorage.setItem('family_chat_messages', JSON.stringify(messages));
-    }
+    localStorage.setItem('family_chat_messages', JSON.stringify(messages));
   }, [messages]);
 
-  const sendMessage = (text: string) => {
+  // Save statuses to localStorage
+  useEffect(() => {
+    localStorage.setItem('family_chat_status', JSON.stringify(statuses));
+  }, [statuses]);
+
+  const sendMessage = (text: string, image?: string) => {
     if (!currentUser || !activeChat) return;
 
     const newMessage: Message = {
@@ -110,6 +137,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       senderId: currentUser.id,
       receiverId: activeChat.id,
       text,
+      image,
       timestamp: new Date(),
       status: 'sent',
     };
@@ -179,6 +207,22 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addStatus = (text: string, backgroundColor: string) => {
+    if (!currentUser) return;
+    const newStatus: StatusUpdate = {
+      id: Date.now().toString(),
+      userId: currentUser.id,
+      text,
+      backgroundColor,
+      timestamp: new Date(),
+    };
+    setStatuses((prev) => [newStatus, ...prev]);
+  };
+
+  const deleteStatus = (statusId: string) => {
+    setStatuses((prev) => prev.filter((s) => s.id !== statusId));
+  };
+
   return (
     <ChatContext.Provider
       value={{
@@ -188,9 +232,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         activeChat,
         setActiveChat,
         messages,
+        statuses,
         sendMessage,
         deleteMessage,
         reactToMessage,
+        addStatus,
+        deleteStatus,
         searchQuery,
         setSearchQuery,
         isTyping,

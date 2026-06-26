@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { MoreVertical, Search, Phone, Video, ArrowLeft, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { MoreVertical, Search, Phone, Video, ArrowLeft, Trash2, X } from 'lucide-react';
 import { useChat, Message } from '@/context/ChatContext';
 import MessageInput from './MessageInput';
 import { format, isToday, isYesterday } from 'date-fns';
@@ -13,6 +13,25 @@ export default function ChatWindow() {
   const { activeChat, setActiveChat, messages, currentUser, isTyping, deleteMessage, reactToMessage, users } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [showSearch, setShowSearch] = useState(false);
+  const [chatSearchQuery, setChatSearchQuery] = useState('');
+  const [callType, setCallType] = useState<'voice' | 'video' | null>(null);
+
+  const chatMessages = useMemo(() => {
+    if (!activeChat) return [];
+    return messages.filter(
+      (m) => {
+        const isTargetChat = activeChat.isGroup
+          ? m.receiverId === activeChat.id
+          : (m.senderId === currentUser?.id && m.receiverId === activeChat.id) ||
+            (m.senderId === activeChat.id && m.receiverId === currentUser?.id);
+
+        if (!isTargetChat) return false;
+        if (!chatSearchQuery) return true;
+        return m.text.toLowerCase().includes(chatSearchQuery.toLowerCase());
+      }
+    );
+  }, [messages, activeChat, currentUser, chatSearchQuery]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -35,14 +54,6 @@ export default function ChatWindow() {
       </div>
     );
   }
-
-  const chatMessages = messages.filter(
-    (m) =>
-      activeChat.isGroup
-        ? m.receiverId === activeChat.id
-        : (m.senderId === currentUser?.id && m.receiverId === activeChat.id) ||
-          (m.senderId === activeChat.id && m.receiverId === currentUser?.id)
-  );
 
   const formatMessageDate = (date: Date) => {
     if (isToday(date)) return 'BUGÜN';
@@ -67,8 +78,34 @@ export default function ChatWindow() {
         style={{ backgroundImage: 'url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png")' }}
       ></div>
 
+      {/* Call Overlay */}
+      {callType && (
+        <div className="absolute inset-0 z-[100] bg-wa-teal-dark flex flex-col items-center justify-center text-white">
+          <div className="w-32 h-32 bg-wa-teal rounded-full flex items-center justify-center text-6xl mb-8 border-4 border-white/20">
+            {activeChat.avatar}
+          </div>
+          <h2 className="text-3xl font-medium mb-2">{activeChat.name}</h2>
+          <p className="text-white/70 mb-20 animate-pulse">
+            {callType === 'voice' ? 'SESLİ ARAMA...' : 'GÖRÜNTÜLÜ ARAMA...'}
+          </p>
+          <div className="flex gap-12">
+            <button
+              onClick={() => setCallType(null)}
+              className="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center shadow-lg hover:bg-red-600 transition-colors"
+            >
+              <X size={32} />
+            </button>
+            {callType === 'video' && (
+              <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
+                <Video size={32} />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Header */}
-      <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 z-10 shrink-0 border-b border-wa-border/50">
+      <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 z-10 shrink-0 border-b border-wa-border/50 relative">
         <div className="flex items-center">
           <ArrowLeft className="md:hidden mr-2 cursor-pointer text-wa-gray" onClick={() => setActiveChat(null)} />
           <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-xl">
@@ -85,11 +122,26 @@ export default function ChatWindow() {
             </div>
           </div>
         </div>
+
+        {showSearch && (
+          <div className="absolute inset-0 bg-wa-sidebar-header z-20 flex items-center px-4 gap-4">
+            <X className="text-wa-gray cursor-pointer" onClick={() => { setShowSearch(false); setChatSearchQuery(''); }} />
+            <input
+              type="text"
+              placeholder="Sohbet içinde ara..."
+              className="flex-1 bg-transparent outline-none"
+              value={chatSearchQuery}
+              onChange={(e) => setChatSearchQuery(e.target.value)}
+              autoFocus
+            />
+          </div>
+        )}
+
         <div className="flex gap-6 text-wa-gray items-center">
-          <Video size={20} className="hidden sm:block cursor-pointer" />
-          <Phone size={20} className="hidden sm:block cursor-pointer" />
+          <Video size={20} className="hidden sm:block cursor-pointer" onClick={() => setCallType('video')} />
+          <Phone size={20} className="hidden sm:block cursor-pointer" onClick={() => setCallType('voice')} />
           <div className="hidden sm:block w-[1px] h-5 bg-wa-border mx-1 my-auto"></div>
-          <Search size={20} className="cursor-pointer" />
+          <Search size={20} className="cursor-pointer" onClick={() => setShowSearch(true)} />
           <MoreVertical size={20} className="cursor-pointer" />
         </div>
       </div>
@@ -126,19 +178,26 @@ export default function ChatWindow() {
                       </div>
                     )}
 
-                    <div className="flex items-start">
-                      <p className={`text-[14.5px] px-1 leading-relaxed whitespace-pre-wrap ${msg.deleted ? 'italic text-wa-gray/60' : ''}`}>
-                        {msg.text}
-                      </p>
-                      <div className="flex items-center justify-end gap-1 mt-2 ml-4 shrink-0 self-end">
-                         <span className="text-[10px] text-wa-gray leading-none">
-                          {format(msg.timestamp, 'HH:mm', { locale: tr })}
-                        </span>
-                        {isMe && !msg.deleted && (
-                          <span className={`text-[14px] leading-none ${msg.status === 'read' ? 'text-blue-400' : 'text-wa-gray'}`}>
-                            {msg.status === 'read' ? '✓✓' : '✓'}
+                    <div className="flex flex-col">
+                      {msg.image && (
+                        <div className="mb-1 rounded-md overflow-hidden max-w-full">
+                          <img src={msg.image} alt="Sent image" className="w-full h-auto max-h-[300px] object-cover" />
+                        </div>
+                      )}
+                      <div className="flex items-start">
+                        <p className={`text-[14.5px] px-1 leading-relaxed whitespace-pre-wrap ${msg.deleted ? 'italic text-wa-gray/60' : ''}`}>
+                          {msg.text}
+                        </p>
+                        <div className="flex items-center justify-end gap-1 mt-2 ml-4 shrink-0 self-end">
+                          <span className="text-[10px] text-wa-gray leading-none">
+                            {format(msg.timestamp, 'HH:mm', { locale: tr })}
                           </span>
-                        )}
+                          {isMe && !msg.deleted && (
+                            <span className={`text-[14px] leading-none ${msg.status === 'read' ? 'text-blue-400' : 'text-wa-gray'}`}>
+                              {msg.status === 'read' ? '✓✓' : '✓'}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
 

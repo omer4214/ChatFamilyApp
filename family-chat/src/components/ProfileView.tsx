@@ -2,11 +2,14 @@
 
 import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
-import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
+import { ArrowLeft, Camera, Edit2, Check, X } from 'lucide-react';
+
+const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '👱', '🧔', '👳', '👲', '👮', '👷', '💂', '🕵️', '🧛', '🧙', '🧝', '🧞', '🧟'];
 
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
 
   const handleSave = () => {
@@ -16,6 +19,15 @@ export default function ProfileView() {
       localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
     }
     setIsEditing(false);
+  };
+
+  const handleAvatarSelect = (avatar: string) => {
+    if (currentUser) {
+      const updatedUser = { ...currentUser, avatar };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+    }
+    setShowAvatarPicker(false);
   };
 
   return (
@@ -28,10 +40,32 @@ export default function ProfileView() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto relative">
+        {showAvatarPicker && (
+          <div className="absolute inset-0 bg-black/50 z-30 flex items-center justify-center p-4">
+            <div className="bg-white rounded-lg p-6 w-full max-w-[300px]">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-medium">Avatar Seçin</h3>
+                <X className="cursor-pointer text-wa-gray" onClick={() => setShowAvatarPicker(false)} />
+              </div>
+              <div className="grid grid-cols-4 gap-4">
+                {AVATARS.map((avatar) => (
+                  <button
+                    key={avatar}
+                    onClick={() => handleAvatarSelect(avatar)}
+                    className="text-3xl hover:bg-wa-bg p-2 rounded transition-colors"
+                  >
+                    {avatar}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
+          <div className="relative group cursor-pointer" onClick={() => setShowAvatarPicker(true)}>
             <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
               {currentUser?.avatar}
             </div>

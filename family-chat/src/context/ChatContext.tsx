@@ -19,6 +19,15 @@ export type Message = {
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
   reactions?: { [emoji: string]: string[] }; // emoji -> userIds[]
+  image?: string;
+};
+
+export type StatusUpdate = {
+  id: string;
+  userId: string;
+  text: string;
+  color: string;
+  timestamp: Date;
 };
 
 export type ViewType = 'chats' | 'status' | 'profile';
@@ -30,7 +39,7 @@ interface ChatContextType {
   activeChat: User | null;
   setActiveChat: (user: User | null) => void;
   messages: Message[];
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, image?: string) => void;
   deleteMessage: (messageId: string) => void;
   reactToMessage: (messageId: string, emoji: string) => void;
   searchQuery: string;
@@ -38,6 +47,9 @@ interface ChatContextType {
   isTyping: boolean;
   view: ViewType;
   setView: (view: ViewType) => void;
+  statusUpdates: StatusUpdate[];
+  addStatus: (text: string, color: string) => void;
+  deleteStatus: (statusId: string) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -59,6 +71,15 @@ interface RawMessage {
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
   reactions?: { [emoji: string]: string[] };
+  image?: string;
+}
+
+interface RawStatusUpdate {
+  id: string;
+  userId: string;
+  text: string;
+  color: string;
+  timestamp: string;
 }
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
@@ -68,6 +89,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [view, setView] = useState<ViewType>('chats');
+  const [statusUpdates, setStatusUpdates] = useState<StatusUpdate[]>([]);
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -92,17 +114,30 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           console.error('Failed to parse messages', e);
         }
       }
+
+      const savedStatus = localStorage.getItem('family_chat_status');
+      if (savedStatus) {
+        try {
+          const parsed: RawStatusUpdate[] = JSON.parse(savedStatus);
+          const statusWithDates = parsed.map((s) => ({ ...s, timestamp: new Date(s.timestamp) }));
+          setTimeout(() => setStatusUpdates(statusWithDates), 0);
+        } catch (e) {
+          console.error('Failed to parse status', e);
+        }
+      }
     }
   }, []);
 
-  // Save messages to localStorage
+  // Save to localStorage
   useEffect(() => {
-    if (messages.length > 0) {
-      localStorage.setItem('family_chat_messages', JSON.stringify(messages));
-    }
+    localStorage.setItem('family_chat_messages', JSON.stringify(messages));
   }, [messages]);
 
-  const sendMessage = (text: string) => {
+  useEffect(() => {
+    localStorage.setItem('family_chat_status', JSON.stringify(statusUpdates));
+  }, [statusUpdates]);
+
+  const sendMessage = (text: string, image?: string) => {
     if (!currentUser || !activeChat) return;
 
     const newMessage: Message = {
@@ -112,6 +147,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       text,
       timestamp: new Date(),
       status: 'sent',
+      image,
     };
 
     setMessages((prev) => [...prev, newMessage]);
@@ -179,6 +215,22 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addStatus = (text: string, color: string) => {
+    if (!currentUser) return;
+    const newStatus: StatusUpdate = {
+      id: Date.now().toString(),
+      userId: currentUser.id,
+      text,
+      color,
+      timestamp: new Date(),
+    };
+    setStatusUpdates((prev) => [...prev, newStatus]);
+  };
+
+  const deleteStatus = (statusId: string) => {
+    setStatusUpdates((prev) => prev.filter((s) => s.id !== statusId));
+  };
+
   return (
     <ChatContext.Provider
       value={{
@@ -196,6 +248,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         isTyping,
         view,
         setView,
+        statusUpdates,
+        addStatus,
+        deleteStatus,
       }}
     >
       {children}

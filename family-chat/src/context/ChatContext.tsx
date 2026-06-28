@@ -18,10 +18,19 @@ export type Message = {
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
+  image?: string;
   reactions?: { [emoji: string]: string[] }; // emoji -> userIds[]
 };
 
 export type ViewType = 'chats' | 'status' | 'profile';
+
+export type StatusUpdate = {
+  id: string;
+  userId: string;
+  text: string;
+  backgroundColor: string;
+  timestamp: Date;
+};
 
 interface ChatContextType {
   currentUser: User | null;
@@ -30,7 +39,7 @@ interface ChatContextType {
   activeChat: User | null;
   setActiveChat: (user: User | null) => void;
   messages: Message[];
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, image?: string) => void;
   deleteMessage: (messageId: string) => void;
   reactToMessage: (messageId: string, emoji: string) => void;
   searchQuery: string;
@@ -38,6 +47,8 @@ interface ChatContextType {
   isTyping: boolean;
   view: ViewType;
   setView: (view: ViewType) => void;
+  statusUpdates: StatusUpdate[];
+  addStatusUpdate: (text: string, bgColor: string) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -59,6 +70,7 @@ interface RawMessage {
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
   reactions?: { [emoji: string]: string[] };
+  image?: string;
 }
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
@@ -68,6 +80,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [view, setView] = useState<ViewType>('chats');
+  const [statusUpdates, setStatusUpdates] = useState<StatusUpdate[]>([]);
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -92,17 +105,31 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           console.error('Failed to parse messages', e);
         }
       }
+
+      const savedStatus = localStorage.getItem('family_chat_status');
+      if (savedStatus) {
+        try {
+          const parsed: StatusUpdate[] = JSON.parse(savedStatus);
+          const statusWithDates = parsed.map((s) => ({ ...s, timestamp: new Date(s.timestamp) }));
+          setTimeout(() => setStatusUpdates(statusWithDates), 0);
+        } catch (e) {
+          console.error('Failed to parse status', e);
+        }
+      }
     }
   }, []);
 
   // Save messages to localStorage
   useEffect(() => {
-    if (messages.length > 0) {
-      localStorage.setItem('family_chat_messages', JSON.stringify(messages));
-    }
+    localStorage.setItem('family_chat_messages', JSON.stringify(messages));
   }, [messages]);
 
-  const sendMessage = (text: string) => {
+  // Save status to localStorage
+  useEffect(() => {
+    localStorage.setItem('family_chat_status', JSON.stringify(statusUpdates));
+  }, [statusUpdates]);
+
+  const sendMessage = (text: string, image?: string) => {
     if (!currentUser || !activeChat) return;
 
     const newMessage: Message = {
@@ -110,6 +137,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       senderId: currentUser.id,
       receiverId: activeChat.id,
       text,
+      image,
       timestamp: new Date(),
       status: 'sent',
     };
@@ -159,6 +187,18 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addStatusUpdate = (text: string, backgroundColor: string) => {
+    if (!currentUser) return;
+    const newStatus: StatusUpdate = {
+      id: Date.now().toString(),
+      userId: currentUser.id,
+      text,
+      backgroundColor,
+      timestamp: new Date(),
+    };
+    setStatusUpdates((prev) => [...prev, newStatus]);
+  };
+
   const reactToMessage = (messageId: string, emoji: string) => {
     if (!currentUser) return;
     setMessages((prev) =>
@@ -196,6 +236,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         isTyping,
         view,
         setView,
+        statusUpdates,
+        addStatusUpdate,
       }}
     >
       {children}

@@ -2,11 +2,14 @@
 
 import React, { useState } from 'react';
 import { useChat } from '@/context/ChatContext';
-import { ArrowLeft, Camera, Edit2, Check } from 'lucide-react';
+import { ArrowLeft, Camera, Edit2, Check, X } from 'lucide-react';
+
+const AVATARS = ['👤', '👨', '👩', '👧', '👦', '👵', '👴', '👱‍♂️', '👱‍♀️', '🧔', '👳‍♂️', '👳‍♀️', '🐱', '🐶', '🦊', '🦁'];
 
 export default function ProfileView() {
   const { setView, currentUser, setCurrentUser } = useChat();
   const [isEditing, setIsEditing] = useState(false);
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
 
   const handleSave = () => {
@@ -18,8 +21,17 @@ export default function ProfileView() {
     setIsEditing(false);
   };
 
+  const handleUpdateAvatar = (avatar: string) => {
+    if (currentUser) {
+      const updatedUser = { ...currentUser, avatar };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('family_chat_user', JSON.stringify(updatedUser));
+    }
+    setShowAvatarPicker(false);
+  };
+
   return (
-    <div className="flex flex-col h-full bg-wa-bg/30">
+    <div className="flex flex-col h-full bg-wa-bg/30 relative overflow-hidden">
       {/* Header */}
       <div className="h-[108px] bg-wa-teal-dark flex items-end p-4 text-white shrink-0">
         <div className="flex items-center gap-6 mb-2">
@@ -31,7 +43,7 @@ export default function ProfileView() {
       <div className="flex-1 overflow-y-auto">
         {/* Avatar */}
         <div className="flex flex-col items-center py-8">
-          <div className="relative group cursor-pointer">
+          <div className="relative group cursor-pointer" onClick={() => setShowAvatarPicker(true)}>
             <div className="w-[200px] h-[200px] bg-gray-200 rounded-full flex items-center justify-center text-8xl shadow-sm">
               {currentUser?.avatar}
             </div>
@@ -79,6 +91,29 @@ export default function ProfileView() {
           </div>
         </div>
       </div>
+
+      {/* Avatar Picker Overlay */}
+      {showAvatarPicker && (
+        <div className="absolute inset-0 bg-black/60 z-50 flex items-end animate-in fade-in duration-200">
+           <div className="bg-white w-full rounded-t-3xl p-6 animate-in slide-in-from-bottom duration-300">
+              <div className="flex justify-between items-center mb-6">
+                 <h3 className="text-xl font-medium">Avatar Seçin</h3>
+                 <X className="cursor-pointer text-wa-gray" onClick={() => setShowAvatarPicker(false)} />
+              </div>
+              <div className="grid grid-cols-4 gap-4 mb-8">
+                 {AVATARS.map(avatar => (
+                   <button
+                     key={avatar}
+                     className="text-4xl hover:bg-wa-bg p-3 rounded-xl transition-colors"
+                     onClick={() => handleUpdateAvatar(avatar)}
+                   >
+                     {avatar}
+                   </button>
+                 ))}
+              </div>
+           </div>
+        </div>
+      )}
     </div>
   );
 }

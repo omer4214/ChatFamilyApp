@@ -27,7 +27,7 @@ export default function Sidebar() {
 
   if (view === 'status') {
     return (
-      <div className="w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20">
+      <div className="w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20 overflow-hidden">
         <StatusView />
       </div>
     );
@@ -35,31 +35,35 @@ export default function Sidebar() {
 
   if (view === 'profile') {
     return (
-      <div className="w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20">
+      <div className="w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white z-20 overflow-hidden">
         <ProfileView />
       </div>
     );
   }
 
   return (
-    <div className={`w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white ${activeChat ? 'hidden md:flex' : 'flex'}`}>
+    <div className={`w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white transition-all duration-300 ${activeChat ? 'hidden md:flex' : 'flex'}`}>
       {/* Header */}
       <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 shrink-0">
         <div
-          className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-xl cursor-pointer"
+          className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-xl cursor-pointer hover:opacity-80 transition-opacity"
           onClick={() => setView('profile')}
         >
           {currentUser?.avatar || '👤'}
         </div>
         <div className="flex gap-6 text-wa-gray items-center">
-          <CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} title="Durum" />
-          <MessageSquare size={20} className="cursor-pointer" title="Yeni Sohbet" />
-          <MoreVertical size={20} className="cursor-pointer" />
+          <button onClick={() => setView('status')} className="cursor-pointer">
+            <CircleDashed size={20} className="hover:text-wa-teal transition-colors" />
+          </button>
+          <button className="cursor-pointer">
+            <MessageSquare size={20} className="hover:text-wa-teal transition-colors" />
+          </button>
+          <MoreVertical size={20} className="cursor-pointer hover:text-wa-teal transition-colors" />
         </div>
       </div>
 
       {/* Search and Filter */}
-      <div className="p-2 shrink-0 flex items-center gap-2">
+      <div className="p-2 shrink-0 flex items-center gap-2 border-b border-wa-border/30">
         <div className="bg-wa-bg flex-1 flex items-center px-3 py-1.5 rounded-lg">
           <Search size={18} className="text-wa-gray mr-4" />
           <input
@@ -70,7 +74,7 @@ export default function Sidebar() {
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-        <Filter size={20} className="text-wa-gray cursor-pointer" />
+        <Filter size={20} className="text-wa-gray cursor-pointer hover:text-wa-teal transition-colors" />
       </div>
 
       {/* Chat List */}
@@ -85,11 +89,11 @@ export default function Sidebar() {
             <div
               key={user.id}
               onClick={() => setActiveChat(user)}
-              className={`flex items-center p-3 hover:bg-wa-bg cursor-pointer border-b border-wa-border/50 ${
+              className={`flex items-center p-3 hover:bg-wa-bg cursor-pointer border-b border-wa-border/30 transition-colors ${
                 activeChat?.id === user.id ? 'bg-wa-bg' : ''
               }`}
             >
-              <div className="w-12 h-12 bg-gray-200 rounded-full shrink-0 flex items-center justify-center text-2xl">
+              <div className="w-12 h-12 bg-gray-200 rounded-full shrink-0 flex items-center justify-center text-2xl shadow-sm">
                 {user.avatar}
               </div>
               <div className="ml-4 flex-1 overflow-hidden">

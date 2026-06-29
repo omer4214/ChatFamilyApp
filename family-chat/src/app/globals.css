@@ -50,3 +50,13 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #aebac1;
 }
+
+/* Status Progress Animation */
+@keyframes status-progress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.animate-status-progress {
+  animation: status-progress linear forwards;
+}

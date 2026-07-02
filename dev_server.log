@@ -5,7 +5,7 @@
 ▲ Next.js 16.2.4 (Turbopack)
 - Local:         http://localhost:3000
 - Network:       http://192.168.0.2:3000
-✓ Ready in 646ms
+✓ Ready in 547ms
 Attention: Next.js now collects completely anonymous telemetry regarding usage.
 This information is used to shape Next.js' roadmap and prioritize features.
 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
@@ -13,6 +13,10 @@ https://nextjs.org/telemetry
 
 
 ○ Compiling / ...
- GET / 200 in 7.1s (next.js: 6.7s, application-code: 398ms)
- GET / 200 in 78ms (next.js: 6ms, application-code: 72ms)
- GET / 200 in 62ms (next.js: 7ms, application-code: 55ms)
+ GET / 200 in 5.3s (next.js: 4.9s, application-code: 407ms)
+ GET / 200 in 69ms (next.js: 6ms, application-code: 63ms)
+ GET / 200 in 59ms (next.js: 6ms, application-code: 53ms)
+ GET / 200 in 66ms (next.js: 4ms, application-code: 62ms)
+ GET / 200 in 56ms (next.js: 6ms, application-code: 50ms)
+ GET / 200 in 55ms (next.js: 5ms, application-code: 49ms)
+ GET / 200 in 56ms (next.js: 4ms, application-code: 52ms)

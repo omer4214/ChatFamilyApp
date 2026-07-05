@@ -46,15 +46,21 @@ export default function Sidebar() {
       {/* Header */}
       <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 shrink-0">
         <div
-          className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-xl cursor-pointer"
+          className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-xl cursor-pointer overflow-hidden"
           onClick={() => setView('profile')}
         >
           {currentUser?.avatar || '👤'}
         </div>
         <div className="flex gap-6 text-wa-gray items-center">
-          <CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} title="Durum" />
-          <MessageSquare size={20} className="cursor-pointer" title="Yeni Sohbet" />
-          <MoreVertical size={20} className="cursor-pointer" />
+          <button onClick={() => setView('status')} title="Durum" aria-label="Durum">
+            <CircleDashed size={20} className="cursor-pointer" />
+          </button>
+          <button title="Yeni Sohbet" aria-label="Yeni Sohbet">
+            <MessageSquare size={20} className="cursor-pointer" />
+          </button>
+          <button title="Menü" aria-label="Menü">
+            <MoreVertical size={20} className="cursor-pointer" />
+          </button>
         </div>
       </div>
 
@@ -89,7 +95,7 @@ export default function Sidebar() {
                 activeChat?.id === user.id ? 'bg-wa-bg' : ''
               }`}
             >
-              <div className="w-12 h-12 bg-gray-200 rounded-full shrink-0 flex items-center justify-center text-2xl">
+              <div className="w-12 h-12 bg-gray-200 rounded-full shrink-0 flex items-center justify-center text-2xl overflow-hidden">
                 {user.avatar}
               </div>
               <div className="ml-4 flex-1 overflow-hidden">
@@ -110,7 +116,7 @@ export default function Sidebar() {
                         </span>
                       )}
                       <span className={lastMessage.deleted ? 'italic text-wa-gray/60' : ''}>
-                        {lastMessage.text}
+                        {lastMessage.image && !lastMessage.deleted ? '📷 Görsel' : lastMessage.text}
                       </span>
                     </>
                   ) : (

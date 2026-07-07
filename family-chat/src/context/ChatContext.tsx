@@ -18,7 +18,16 @@ export type Message = {
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
+  image?: string; // base64 string
   reactions?: { [emoji: string]: string[] }; // emoji -> userIds[]
+};
+
+export type StatusUpdate = {
+  id: string;
+  userId: string;
+  text: string;
+  backgroundColor: string;
+  timestamp: Date;
 };
 
 export type ViewType = 'chats' | 'status' | 'profile';
@@ -30,7 +39,7 @@ interface ChatContextType {
   activeChat: User | null;
   setActiveChat: (user: User | null) => void;
   messages: Message[];
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, image?: string) => void;
   deleteMessage: (messageId: string) => void;
   reactToMessage: (messageId: string, emoji: string) => void;
   searchQuery: string;
@@ -38,6 +47,9 @@ interface ChatContextType {
   isTyping: boolean;
   view: ViewType;
   setView: (view: ViewType) => void;
+  statusUpdates: StatusUpdate[];
+  addStatusUpdate: (text: string, backgroundColor: string) => void;
+  isHydrated: boolean;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -58,16 +70,27 @@ interface RawMessage {
   timestamp: string;
   status: 'sent' | 'delivered' | 'read';
   deleted?: boolean;
+  image?: string;
   reactions?: { [emoji: string]: string[] };
+}
+
+interface RawStatusUpdate {
+  id: string;
+  userId: string;
+  text: string;
+  backgroundColor: string;
+  timestamp: string;
 }
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeChat, setActiveChat] = useState<User | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [statusUpdates, setStatusUpdates] = useState<StatusUpdate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [view, setView] = useState<ViewType>('chats');
+  const [isHydrated, setIsHydrated] = useState(false);
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -92,17 +115,34 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           console.error('Failed to parse messages', e);
         }
       }
+
+      const savedStatus = localStorage.getItem('family_chat_status');
+      if (savedStatus) {
+        try {
+          const parsed: RawStatusUpdate[] = JSON.parse(savedStatus);
+          const statusWithDates = parsed.map((s) => ({ ...s, timestamp: new Date(s.timestamp) }));
+          setTimeout(() => setStatusUpdates(statusWithDates), 0);
+        } catch (e) {
+          console.error('Failed to parse status', e);
+        }
+      }
+
+      setTimeout(() => setIsHydrated(true), 0);
     }
   }, []);
 
-  // Save messages to localStorage
+  // Save to localStorage
   useEffect(() => {
-    if (messages.length > 0) {
+    if (isHydrated) {
+      if (currentUser) {
+        localStorage.setItem('family_chat_user', JSON.stringify(currentUser));
+      }
       localStorage.setItem('family_chat_messages', JSON.stringify(messages));
+      localStorage.setItem('family_chat_status', JSON.stringify(statusUpdates));
     }
-  }, [messages]);
+  }, [messages, statusUpdates, currentUser, isHydrated]);
 
-  const sendMessage = (text: string) => {
+  const sendMessage = (text: string, image?: string) => {
     if (!currentUser || !activeChat) return;
 
     const newMessage: Message = {
@@ -112,6 +152,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       text,
       timestamp: new Date(),
       status: 'sent',
+      image,
     };
 
     setMessages((prev) => [...prev, newMessage]);
@@ -122,12 +163,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         setIsTyping(true);
         setTimeout(() => {
           setIsTyping(false);
-          const randomMember = initialUsers.filter(u => !u.isGroup)[Math.floor(Math.random() * (initialUsers.length - 1))];
+          const otherMembers = initialUsers.filter(u => !u.isGroup && u.id !== currentUser.id);
+          const randomMember = otherMembers[Math.floor(Math.random() * otherMembers.length)];
           const replyMessage: Message = {
             id: (Date.now() + 1).toString(),
             senderId: randomMember.id,
             receiverId: activeChat.id,
-            text: `Harika!`,
+            text: image ? `Güzel resim! 👍` : `Harika!`,
             timestamp: new Date(),
             status: 'read',
           };
@@ -143,7 +185,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             id: (Date.now() + 1).toString(),
             senderId: activeChat.id,
             receiverId: currentUser.id,
-            text: `Tamamdır canım, öpüyorum.`,
+            text: image ? `Harika görünüyor! 😍` : `Tamamdır canım, öpüyorum.`,
             timestamp: new Date(),
             status: 'read',
           };
@@ -155,7 +197,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const deleteMessage = (messageId: string) => {
     setMessages((prev) =>
-      prev.map((m) => (m.id === messageId ? { ...m, deleted: true, text: 'Bu mesaj silindi' } : m))
+      prev.map((m) => (m.id === messageId ? { ...m, deleted: true, text: 'Bu mesaj silindi', image: undefined } : m))
     );
   };
 
@@ -179,6 +221,18 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addStatusUpdate = (text: string, backgroundColor: string) => {
+    if (!currentUser) return;
+    const newStatus: StatusUpdate = {
+      id: Date.now().toString(),
+      userId: currentUser.id,
+      text,
+      backgroundColor,
+      timestamp: new Date(),
+    };
+    setStatusUpdates(prev => [newStatus, ...prev]);
+  };
+
   return (
     <ChatContext.Provider
       value={{
@@ -196,6 +250,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         isTyping,
         view,
         setView,
+        statusUpdates,
+        addStatusUpdate,
+        isHydrated,
       }}
     >
       {children}

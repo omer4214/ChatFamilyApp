@@ -45,22 +45,28 @@ export default function Sidebar() {
     <div className={`w-full md:w-[30%] md:min-w-[350px] border-r border-wa-border flex flex-col h-full bg-white ${activeChat ? 'hidden md:flex' : 'flex'}`}>
       {/* Header */}
       <div className="h-[60px] bg-wa-sidebar-header flex items-center justify-between px-4 shrink-0">
-        <div
-          className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-xl cursor-pointer"
+        <button
+          className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-xl cursor-pointer overflow-hidden border border-wa-border"
           onClick={() => setView('profile')}
         >
           {currentUser?.avatar || '👤'}
-        </div>
-        <div className="flex gap-6 text-wa-gray items-center">
-          <CircleDashed size={20} className="cursor-pointer" onClick={() => setView('status')} title="Durum" />
-          <MessageSquare size={20} className="cursor-pointer" title="Yeni Sohbet" />
-          <MoreVertical size={20} className="cursor-pointer" />
+        </button>
+        <div className="flex gap-4 md:gap-6 text-wa-gray items-center">
+          <button onClick={() => setView('status')} className="hover:text-wa-teal transition-colors" aria-label="Durum">
+            <CircleDashed size={20} />
+          </button>
+          <button className="hover:text-wa-teal transition-colors" aria-label="Yeni Sohbet">
+            <MessageSquare size={20} />
+          </button>
+          <button className="hover:text-wa-teal transition-colors">
+            <MoreVertical size={20} />
+          </button>
         </div>
       </div>
 
       {/* Search and Filter */}
       <div className="p-2 shrink-0 flex items-center gap-2">
-        <div className="bg-wa-bg flex-1 flex items-center px-3 py-1.5 rounded-lg">
+        <div className="bg-wa-bg flex-1 flex items-center px-3 py-1.5 rounded-lg border border-transparent focus-within:bg-white focus-within:border-wa-border transition-all">
           <Search size={18} className="text-wa-gray mr-4" />
           <input
             type="text"
@@ -70,7 +76,9 @@ export default function Sidebar() {
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-        <Filter size={20} className="text-wa-gray cursor-pointer" />
+        <button className="p-1 hover:bg-wa-bg rounded-full transition-colors">
+          <Filter size={20} className="text-wa-gray cursor-pointer" />
+        </button>
       </div>
 
       {/* Chat List */}
@@ -85,29 +93,32 @@ export default function Sidebar() {
             <div
               key={user.id}
               onClick={() => setActiveChat(user)}
-              className={`flex items-center p-3 hover:bg-wa-bg cursor-pointer border-b border-wa-border/50 ${
+              className={`flex items-center p-3 hover:bg-wa-bg cursor-pointer border-b border-wa-border/50 transition-colors ${
                 activeChat?.id === user.id ? 'bg-wa-bg' : ''
               }`}
             >
-              <div className="w-12 h-12 bg-gray-200 rounded-full shrink-0 flex items-center justify-center text-2xl">
+              <div className="w-12 h-12 bg-gray-200 rounded-full shrink-0 flex items-center justify-center text-2xl border border-wa-border/30">
                 {user.avatar}
               </div>
               <div className="ml-4 flex-1 overflow-hidden">
                 <div className="flex justify-between items-baseline">
                   <span className="font-medium truncate">{user.name}</span>
                   {lastMessage && (
-                    <span className="text-xs text-wa-gray ml-2 shrink-0">
+                    <span className="text-[12px] text-wa-gray ml-2 shrink-0">
                       {format(lastMessage.timestamp, 'HH:mm', { locale: tr })}
                     </span>
                   )}
                 </div>
-                <div className="text-sm text-wa-gray truncate flex items-center gap-1">
+                <div className="text-[13px] text-wa-gray truncate flex items-center gap-1">
                   {lastMessage ? (
                     <>
                       {lastMessage.senderId === currentUser?.id && !lastMessage.deleted && (
-                        <span className={lastMessage.status === 'read' ? 'text-blue-400' : ''}>
+                        <span className={`text-[14px] ${lastMessage.status === 'read' ? 'text-blue-400' : ''}`}>
                           {lastMessage.status === 'read' ? '✓✓' : '✓'}
                         </span>
+                      )}
+                      {lastMessage.image && !lastMessage.deleted && (
+                        <span className="italic flex items-center gap-1">🖼️ Fotoğraf</span>
                       )}
                       <span className={lastMessage.deleted ? 'italic text-wa-gray/60' : ''}>
                         {lastMessage.text}
